@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { BraidStyle } from "@/src/lib/styles";
 import { Skeleton } from "@/components/ui";
+import { AppImage } from "@/components/ui/AppImage";
 
 interface StyleStepProps {
     styles: BraidStyle[];
@@ -27,14 +28,21 @@ export function StyleStep({ styles, loadingStyles, selectedStyle, onSelectStyle,
                 </div>
             ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                    {styles.map((style) => (
+                    {styles.map((style, index) => (
                         <div
                             key={style.id}
                             onClick={() => onSelectStyle(style)}
                             className={`group relative bg-white dark:bg-slate-800 rounded-[2rem] overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:scale-[1.03] border-4 cursor-pointer ${selectedStyle?.id === style.id ? "border-[#9F2D5C]" : "border-transparent"}`}
                         >
                             <div className="aspect-[4/5] relative overflow-hidden">
-                                <img alt={style.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" src={style.image} />
+                                <AppImage
+                                    src={style.image}
+                                    alt={style.name}
+                                    fill
+                                    sizes="(min-width: 1024px) 22vw, (min-width: 640px) 50vw, 100vw"
+                                    loading={index < 3 ? "eager" : "lazy"}
+                                    className="object-cover transition-transform duration-500 group-hover:scale-110"
+                                />
                                 {selectedStyle?.id === style.id && (
                                     <div className="absolute top-4 right-4 animate-in zoom-in duration-300">
                                         <div className="bg-[#9F2D5C] text-white p-2 rounded-full flex items-center justify-center shadow-xl">
