@@ -6,6 +6,7 @@ import type { SizePreset, LengthPreset } from "@/src/constants/braidPresets";
 import type { AddonDoc } from "@/src/lib/firebase/ownerService";
 import type { PaymentChoice } from "@/src/lib/payments/types";
 import { formatCents, type calculateBookingPrice } from "@/src/lib/pricing";
+import { AppImage } from "@/components/ui/AppImage";
 
 interface OrderSummaryProps {
     style: BraidStyle;
@@ -61,7 +62,7 @@ export function OrderSummary({ style, draft, pricing, sizePresets, lengthPresets
                 <div className="py-5 border-b border-border">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted mb-3">Inspiration</p>
                     <div className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-border">
-                        <img src={draft.photoPreview} alt="Inspiration" className="w-full h-full object-cover" />
+                        <AppImage width={80} height={80} loading="eager" src={draft.photoPreview} alt="Inspiration" className="w-full h-full object-cover" />
                     </div>
                 </div>
             )}

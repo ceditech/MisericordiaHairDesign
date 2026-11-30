@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { subscribeToProducts, upsertProduct, deleteProduct, uploadFile } from "@/src/lib/firebase/ownerService";
 import { ShoppingBag, Plus, Trash2, Edit3, Save, X, Package, DollarSign, TrendingDown, Upload } from "lucide-react";
 import { Drawer } from "@/components/ui/Drawer";
+import { AppImage } from "@/components/ui/AppImage";
 
 type Product = {
     id: string;
@@ -121,7 +122,7 @@ export default function StitchInventory() {
                         return (
                             <div key={product.id} onClick={() => !isEditing && setViewingProduct(product)} className={`bg-white dark:bg-slate-900 rounded-[2rem] border overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer ${isLowStock ? "border-amber-200 dark:border-amber-800" : "border-slate-100 dark:border-slate-800"}`}>
                                 <div className="h-40 bg-gradient-to-br from-[#e9ddff] to-[#ffd9e4] dark:from-slate-800 dark:to-slate-700 flex items-center justify-center relative">
-                                    {mainImage ? <img src={mainImage} alt={product.name} className="w-full h-full object-cover" /> : <ShoppingBag size={48} className="text-[#6b38d4]/30 dark:text-[#d0bcff]/30" />}
+                                    {mainImage ? <AppImage width={480} height={160} src={mainImage} alt={product.name ?? ""} className="w-full h-full object-cover" /> : <ShoppingBag size={48} className="text-[#6b38d4]/30 dark:text-[#d0bcff]/30" />}
                                     <div className="absolute top-3 right-3 flex gap-2">
                                         {isLowStock && <span className="px-2.5 py-1 text-[10px] font-bold uppercase rounded-full bg-amber-100 text-amber-700 flex items-center gap-1"><TrendingDown size={10} />Low</span>}
                                     </div>
@@ -257,7 +258,7 @@ export default function StitchInventory() {
                     <div className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-100 dark:border-slate-800 animate-in zoom-in-95 duration-300">
                         <div className="h-64 bg-slate-100 dark:bg-slate-800 relative">
                             {viewingProduct.imageUrl || (viewingProduct.images && viewingProduct.images[0]) ? (
-                                <img src={viewingProduct.imageUrl || viewingProduct.images![0]} alt={viewingProduct.name} className="w-full h-full object-cover" />
+                                <AppImage width={672} height={256} src={viewingProduct.imageUrl || viewingProduct.images![0]} alt={viewingProduct.name ?? ""} className="w-full h-full object-cover" />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center bg-purple-50 dark:bg-purple-900/20 text-[#6b38d4] dark:text-[#d0bcff]">
                                     <ShoppingBag size={64} />

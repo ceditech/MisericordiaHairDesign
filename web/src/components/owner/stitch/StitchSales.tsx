@@ -22,6 +22,7 @@ import {
     AlertTriangle,
     Loader2,
 } from "lucide-react";
+import { AppImage } from "@/components/ui/AppImage";
 
 type Order = {
     id: string;
@@ -256,7 +257,7 @@ export default function StitchSales() {
                                     <div key={i} className="flex items-center gap-3">
                                         <div className="w-12 h-12 rounded-xl bg-[#e9ddff] dark:bg-slate-800 flex items-center justify-center shrink-0">
                                             {item.imageUrl
-                                                ? <img src={item.imageUrl} alt={item.name} className="w-full h-full rounded-xl object-cover" />
+                                                ? <AppImage width={48} height={48} src={item.imageUrl} alt={item.name ?? ""} className="w-full h-full rounded-xl object-cover" />
                                                 : <Package size={20} className="text-[#6b38d4]" />
                                             }
                                         </div>

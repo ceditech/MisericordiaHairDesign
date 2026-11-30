@@ -5,6 +5,7 @@ import { User, Phone, Camera, Save, UserCheck } from "lucide-react";
 import { useAuth } from "@/src/providers/AuthProvider";
 import { updateMyProfile, uploadFile } from "@/src/lib/firebase/ownerService";
 import { errorMessage } from "@/src/lib/errors";
+import { AppImage } from "@/components/ui/AppImage";
 
 export default function StitchProfileSettings() {
     const { user, profile, isSuperAdmin } = useAuth();
@@ -111,7 +112,7 @@ export default function StitchProfileSettings() {
                     <div className="relative group">
                         <div className="w-32 h-32 rounded-[2.5rem] bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 overflow-hidden border-4 border-white dark:border-slate-950 shadow-xl">
                             {profile?.imageUrl ? (
-                                <img src={profile.imageUrl} alt="Profile" className="w-full h-full object-cover" />
+                                <AppImage width={128} height={128} src={profile.imageUrl} alt="Profile" className="w-full h-full object-cover" />
                             ) : (
                                 <User size={48} />
                             )}

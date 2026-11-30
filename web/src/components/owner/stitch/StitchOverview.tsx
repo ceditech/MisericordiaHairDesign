@@ -47,6 +47,7 @@ import {
 import { isTimestampLike } from "@/src/lib/owner/ownerStats";
 import { useAuth } from "@/src/hooks/useAuth";
 import { authFetch } from "@/src/lib/http/authFetch";
+import { AppImage } from "@/components/ui/AppImage";
 
 // --- Types ---
 
@@ -562,7 +563,7 @@ export default function StitchOverview() {
                         ) : displayTopServices.map((service, idx) => (
                             <div key={idx} className="flex items-center gap-4 group cursor-pointer">
                                 <div className="w-14 h-14 rounded-2xl bg-slate-100 overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
-                                    {service.img ? <img src={service.img} alt={service.name} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center bg-purple-50 text-purple-400"><Scissors size={20} /></div>}
+                                    {service.img ? <AppImage width={56} height={56} src={service.img} alt={service.name} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center bg-purple-50 text-purple-400"><Scissors size={20} /></div>}
                                 </div>
                                 <div className="flex-1">
                                     <h4 className="text-sm font-bold text-slate-900 dark:text-white line-clamp-1 group-hover:text-brand-primary transition-colors">{service.name}</h4>
@@ -592,7 +593,7 @@ export default function StitchOverview() {
                         ) : displayTopProducts.map((product, idx) => (
                             <div key={idx} className="flex items-center gap-4 group cursor-pointer">
                                 <div className="w-14 h-14 rounded-2xl bg-slate-100 overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
-                                    {product.img ? <img src={product.img} alt={product.name} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center bg-pink-50 text-pink-400"><ShoppingBag size={20} /></div>}
+                                    {product.img ? <AppImage width={56} height={56} src={product.img} alt={product.name} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center bg-pink-50 text-pink-400"><ShoppingBag size={20} /></div>}
                                 </div>
                                 <div className="flex-1">
                                     <h4 className="text-sm font-bold text-slate-900 dark:text-white line-clamp-1 group-hover:text-brand-secondary transition-colors">{product.name}</h4>
