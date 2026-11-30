@@ -7,6 +7,7 @@ import { useState, useRef, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { BRAID_STYLES } from "@/src/lib/styles";
 import { Button, Input, Textarea, Card, Badge, useToast, Tooltip } from "@/components/ui";
+import { AppImage } from "@/components/ui/AppImage";
 
 // Dynamically import BraidsMap component to avoid SSR issues with Leaflet
 const BraidsMap = dynamic(() => import("@/components/BraidsMap"), {
@@ -339,7 +340,7 @@ export default function ContactPage() {
                                 {attachments.map((att) => (
                                     <div key={att.id} className="relative w-23 h-20 group">
                                         {att.preview ? (
-                                            <img
+                                            <AppImage width={92} height={80} loading="eager"
                                                 src={att.preview}
                                                 className="w-full h-full object-cover rounded-xl border border-border"
                                                 alt="Preview"

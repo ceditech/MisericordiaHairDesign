@@ -5,6 +5,7 @@ import { subscribeToProducts, upsertProduct, deleteProduct } from "@/src/lib/fir
 import { Product } from "@/src/data/products";
 import { Button, Card, Input, Badge } from "@/components/ui";
 import { Plus, Edit2, Trash2, Save, X, Search } from "lucide-react";
+import { AppImage } from "@/components/ui/AppImage";
 
 export default function ProductsTab() {
     const [products, setProducts] = useState<Product[]>([]);
@@ -92,7 +93,7 @@ export default function ProductsTab() {
                 {filteredProducts.map((product) => (
                     <Card key={product.id} className="overflow-hidden bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 rounded-[2.5rem] hover:shadow-2xl transition-all duration-500 flex flex-col group">
                         <div className="relative aspect-video bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                            <img 
+                            <AppImage width={640} height={360} 
                                 src={product.images[0] || "https://images.unsplash.com/photo-1560064060-1f0124ad9a99?w=800&q=80"} 
                                 alt={product.name}
                                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"

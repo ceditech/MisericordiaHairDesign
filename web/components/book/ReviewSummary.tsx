@@ -1,4 +1,5 @@
 import { DEPOSIT_POLICY, CANCELLATION_POLICY, DEPOSIT_AMOUNT } from "@/src/content/legal";
+import { AppImage } from "@/components/ui/AppImage";
 
 interface ReviewSummaryProps {
     styleName?: string;
@@ -41,7 +42,7 @@ export function ReviewSummary({ styleName, styleDuration, date, time, name, emai
                             <div>
                                 <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Inspiration Photo</p>
                                 <div className="w-24 h-24 rounded-2xl overflow-hidden border-2 border-slate-100 dark:border-slate-800 shadow-sm transition-transform hover:scale-105">
-                                    <img src={photoPreview} alt="Style inspiration" className="w-full h-full object-cover" />
+                                    <AppImage width={96} height={96} loading="eager" src={photoPreview} alt="Style inspiration" className="w-full h-full object-cover" />
                                 </div>
                             </div>
                         )}

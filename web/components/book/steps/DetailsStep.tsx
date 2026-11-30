@@ -1,5 +1,6 @@
 import { formatUSPhone, isValidUSPhone } from "@/src/lib/utils";
 import type { BookingFormData } from "@/src/lib/bookings/useBookingDraft";
+import { AppImage } from "@/components/ui/AppImage";
 
 interface DetailsStepProps {
     bookingData: BookingFormData;
@@ -157,7 +158,7 @@ export function DetailsStep({ bookingData, update, isSignedIn, photoError, onPho
                             </div>
                         ) : (
                             <div className="relative group rounded-3xl overflow-hidden aspect-video bg-slate-100 dark:bg-slate-900 shadow-inner">
-                                <img src={bookingData.photoPreview} alt="Inspiration Preview" className="w-full h-full object-contain" />
+                                <AppImage width={800} height={450} loading="eager" src={bookingData.photoPreview} alt="Inspiration Preview" className="w-full h-full object-contain" />
                                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
                                     <button
                                         onClick={onRemovePhoto}

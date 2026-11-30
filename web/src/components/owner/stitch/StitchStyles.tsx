@@ -15,6 +15,7 @@ import {
 import { Scissors, Plus, Trash2, Edit3, Save, X, Clock, DollarSign, Layers, Grid, Upload } from "lucide-react";
 import { Drawer } from "@/components/ui/Drawer";
 import { SizePreset, LengthPreset } from "@/src/constants/braidPresets";
+import { AppImage } from "@/components/ui/AppImage";
 
 type StyleRecord = {
     id: string;
@@ -260,9 +261,9 @@ export default function StitchStyles() {
                                 <div key={style.id} onClick={() => !isEditing && setViewingStyle(style)} className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-100 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer">
                                     <div className="h-32 bg-gradient-to-br from-[#e9ddff] to-[#ffd9e4] dark:from-slate-800 dark:to-slate-700 flex items-center justify-center relative group-hover:scale-105 transition-transform duration-500 overflow-hidden">
                                         {style.imageUrl || style.image || (style.name && STYLE_IMAGE_FALLBACKS[style.name]) ? (
-                                            <img 
+                                            <AppImage width={480} height={128} 
                                                 src={style.imageUrl || style.image || STYLE_IMAGE_FALLBACKS[style.name || ""]} 
-                                                alt={style.name} 
+                                                alt={style.name ?? ""} 
                                                 className="w-full h-full object-cover" 
                                             />
                                         ) : (
@@ -559,9 +560,9 @@ export default function StitchStyles() {
                     <div className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-100 dark:border-slate-800 animate-in zoom-in-95 duration-300">
                         <div className="h-64 bg-slate-100 dark:bg-slate-800 relative">
                             {viewingStyle.imageUrl || viewingStyle.image || (viewingStyle.name && STYLE_IMAGE_FALLBACKS[viewingStyle.name]) ? (
-                                <img 
+                                <AppImage width={672} height={256} 
                                     src={viewingStyle.imageUrl || viewingStyle.image || STYLE_IMAGE_FALLBACKS[viewingStyle.name || ""]} 
-                                    alt={viewingStyle.name} 
+                                    alt={viewingStyle.name ?? ""} 
                                     className="w-full h-full object-cover" 
                                 />
                             ) : (

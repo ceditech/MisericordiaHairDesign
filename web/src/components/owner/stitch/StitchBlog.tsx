@@ -8,6 +8,7 @@ import {
     MessageSquare, TrendingUp, Search, Filter, Image as ImageIcon,
     Upload
 } from "lucide-react";
+import { AppImage } from "@/components/ui/AppImage";
 
 export default function StitchBlog() {
     const [posts, setPosts] = useState<BlogPost[]>([]);
@@ -155,7 +156,7 @@ export default function StitchBlog() {
                     <div key={post.id} className="group bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col">
                         <div className="h-48 bg-slate-100 dark:bg-slate-800 relative overflow-hidden">
                             {post.imageUrl ? (
-                                <img src={post.imageUrl} alt={post.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                                <AppImage width={640} height={384} src={post.imageUrl} alt={post.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center text-slate-300">
                                     <ImageIcon size={48} />
@@ -310,14 +311,14 @@ export default function StitchBlog() {
                                             <label className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-[2rem] cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all overflow-hidden group">
                                                 {imageFile ? (
                                                     <div className="w-full h-full relative">
-                                                        <img src={URL.createObjectURL(imageFile)} alt="Featured image preview" className="w-full h-full object-cover" />
+                                                        <AppImage width={640} height={160} loading="eager" src={URL.createObjectURL(imageFile)} alt="Featured image preview" className="w-full h-full object-cover" />
                                                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                                                             <p className="text-white font-bold text-xs">Change Image</p>
                                                         </div>
                                                     </div>
                                                 ) : formData.imageUrl ? (
                                                     <div className="w-full h-full relative">
-                                                        <img src={formData.imageUrl} alt="Featured image" className="w-full h-full object-cover" />
+                                                        <AppImage width={640} height={160} loading="eager" src={formData.imageUrl} alt="Featured image" className="w-full h-full object-cover" />
                                                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                                                             <p className="text-white font-bold text-xs">Change Image</p>
                                                         </div>
@@ -392,7 +393,7 @@ export default function StitchBlog() {
                     <div className="w-full max-w-3xl max-h-[85vh] bg-white dark:bg-slate-900 rounded-[3rem] shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-300">
                         <div className="h-72 bg-slate-200 relative">
                             {viewingPost.imageUrl ? (
-                                <img src={viewingPost.imageUrl} alt={viewingPost.title} className="w-full h-full object-cover" />
+                                <AppImage width={768} height={288} src={viewingPost.imageUrl} alt={viewingPost.title} className="w-full h-full object-cover" />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-100 to-indigo-100 text-[#6b38d4]">
                                     <ImageIcon size={80} />
