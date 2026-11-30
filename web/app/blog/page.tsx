@@ -5,6 +5,7 @@ import { useState, useMemo } from "react";
 import { BLOG_POSTS, BlogCategory } from "@/data/blogPosts";
 import { filterPosts } from "@/src/lib/blog/blogUtils";
 import { Button, Input, Badge, Card, useToast } from "@/components/ui";
+import { AppImage } from "@/components/ui/AppImage";
 
 export default function BlogPage() {
     const [searchQuery, setSearchQuery] = useState("");
@@ -100,10 +101,15 @@ export default function BlogPage() {
                             <Card className="overflow-hidden shadow-lg hover:shadow-xl transition-all group">
                                 <div className="grid md:grid-cols-2 gap-0">
                                     <div className="relative h-64 md:h-auto overflow-hidden">
-                                        <img
+                                        {/* width/height (not fill): on wide screens the picture's own shape sets the row height. */}
+                                        <AppImage
                                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                                             alt={featuredPost.title}
                                             src={featuredPost.coverImage}
+                                            width={800}
+                                            height={800}
+                                            sizes="(min-width: 768px) 600px, 100vw"
+                                            loading="eager"
                                         />
                                         <div className="absolute top-4 left-4">
                                             <Badge variant="default" className="bg-brand-primary text-white">Featured</Badge>
@@ -148,10 +154,12 @@ export default function BlogPage() {
                                 className="overflow-hidden hover:shadow-xl transition-all group flex flex-col h-full"
                             >
                                 <div className="relative h-48 overflow-hidden">
-                                    <img
-                                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                    <AppImage
+                                        className="object-cover transition-transform duration-500 group-hover:scale-105"
                                         alt={post.title}
                                         src={post.coverImage}
+                                        fill
+                                        sizes="(min-width: 1024px) 380px, (min-width: 768px) 50vw, 100vw"
                                     />
                                     <div className="absolute top-3 left-3">
                                         <Badge className="bg-surface/90 text-brand-primary backdrop-blur-sm">
