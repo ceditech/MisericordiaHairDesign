@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { BRAID_STYLES, BraidStyle } from "@/src/lib/styles";
 import { subscribeToStyles } from "@/src/lib/firebase/ownerService";
+import { AppImage } from "@/components/ui/AppImage";
 
 interface HeroItem {
     id: string;
@@ -85,10 +86,15 @@ export default function HeroCarousel() {
                                 isActive ? "opacity-100 z-10 pointer-events-auto scale-100" : "opacity-0 z-0 pointer-events-none scale-95"
                             }`}
                         >
-                            <img
-                                className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
+                            {/* Top of the home page: every slide loads at once (no fade), the first one first. */}
+                            <AppImage
+                                className="object-cover transition-transform duration-700 hover:scale-105"
                                 alt={item.name}
                                 src={item.image}
+                                fill
+                                sizes="(min-width: 1024px) 570px, 100vw"
+                                loading="eager"
+                                fetchPriority={index === 0 ? "high" : undefined}
                             />
                             {/* Slide Overlay */}
                             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent flex flex-col justify-end p-6 md:p-8">

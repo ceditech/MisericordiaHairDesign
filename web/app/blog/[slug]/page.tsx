@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { BLOG_POSTS } from "@/data/blogPosts";
 import { getRelatedPosts } from "@/src/lib/blog/blogUtils";
 import { Button, Badge, Card, useToast } from "@/components/ui";
+import { AppImage } from "@/components/ui/AppImage";
 
 export default function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
     const { slug } = use(params);
@@ -80,10 +81,14 @@ export default function BlogPostPage({ params }: { params: Promise<{ slug: strin
 
             {/* Featured Image */}
             <div className="mb-12">
-                <img
+                <AppImage
                     className="w-full h-[400px] md:h-[500px] object-cover rounded-3xl shadow-2xl"
                     alt={post.title}
                     src={post.coverImage}
+                    width={1200}
+                    height={700}
+                    sizes="(min-width: 896px) 864px, 100vw"
+                    loading="eager"
                 />
             </div>
 
@@ -140,10 +145,12 @@ export default function BlogPostPage({ params }: { params: Promise<{ slug: strin
                             <Link key={rp.id} href={`/blog/${rp.slug}`} className="group h-full">
                                 <Card className="overflow-hidden border-none shadow-sm group-hover:shadow-md transition-all h-full flex flex-col">
                                     <div className="relative h-40 overflow-hidden">
-                                        <img
-                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                        <AppImage
+                                            className="object-cover group-hover:scale-105 transition-transform duration-500"
                                             alt={rp.title}
                                             src={rp.coverImage}
+                                            fill
+                                            sizes="(min-width: 1024px) 280px, (min-width: 768px) 50vw, 100vw"
                                         />
                                     </div>
                                     <div className="p-4 flex flex-col flex-1">
