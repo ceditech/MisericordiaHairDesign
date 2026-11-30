@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { canOptimizeImage, normalizeImageSrc, remoteImagePatterns } from "@/src/lib/images/imageSources";
+import nextConfig from "@/next.config";
+
+const own = "dedesbraids-site.firebasestorage.app";
+const legacy = "misericordiahairdesign.firebasestorage.app";
+
+describe("canOptimizeImage", () => {
+    it.each([
+        `https://firebasestorage.googleapis.com/v0/b/${own}/o/styles%2Fa.jpg?alt=media&token=abc`,
+        `https://storage.googleapis.com/${legacy}/styles/Boho.png`,
+        `https://storage.googleapis.com/${own}/hero/x.png`,
+        "/images/hero.jpg",
+    ])("optimizes our own images: %s", (src) => {
+        expect(canOptimizeImage(src)).toBe(true);
+    });
+
+    it.each([
+        "https://images.unsplash.com/photo-1",
+        "https://lh3.googleusercontent.com/a/x",
+        "https://img1.wsimg.com/isteam/ip/x.jpg",
+        // another project's bucket must not be resized through our server
+        "https://firebasestorage.googleapis.com/v0/b/someone-else.appspot.com/o/x.jpg?alt=media",
+        "https://storage.googleapis.com/someone-else/x.png",
+        `https://storage.googleapis.com/${own}.evil.example/x.png`,
+        `http://storage.googleapis.com/${own}/x.png`,
+        `https://storage.googleapis.com.evil.example/${own}/x.png`,
+        "data:image/jpeg;base64,AAAA",
+        "blob:http://localhost/123",
+        "/images/hero.jpg?v=2",
+        "not a url",
+        "",
+    ])("leaves everything else as it is: %s", (src) => {
+        expect(canOptimizeImage(src)).toBe(false);
+    });
+});
+
+describe("normalizeImageSrc", () => {
+    it.each([
+        ["  /images/a.jpg ", "/images/a.jpg"],
+        ["images/a.jpg", "/images/a.jpg"],
+        ["//cdn.example.com/a.jpg", "https://cdn.example.com/a.jpg"],
+        ["https://cdn.example.com/a.jpg", "https://cdn.example.com/a.jpg"],
+        ["data:image/png;base64,AA", "data:image/png;base64,AA"],
+        ["blob:http://localhost/1", "blob:http://localhost/1"],
+    ])("%j -> %j", (input, expected) => {
+        expect(normalizeImageSrc(input)).toBe(expected);
+    });
+
+    it.each([undefined, null, "", "   "])("returns an empty string for %j", (input) => {
+        expect(normalizeImageSrc(input)).toBe("");
+    });
+});
+
+describe("next.config images", () => {
+    it("allows exactly the same remote images the component optimizes", () => {
+        expect(nextConfig.images?.remotePatterns).toEqual(remoteImagePatterns);
+    });
+
+    it("never allows a whole shared host", () => {
+        for (const pattern of remoteImagePatterns) {
+            expect(pattern.pathname).toMatch(/firebasestorage\.app\/\*\*$|appspot\.com\/\*\*$/);
+            expect(pattern.protocol).toBe("https");
+        }
+    });
+});
