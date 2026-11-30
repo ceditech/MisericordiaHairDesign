@@ -91,6 +91,34 @@ describe("AppImage fade-in", () => {
     });
 });
 
+describe("AppImage when resizing fails", () => {
+    it("falls back to the original file, so a slow or failed resize never leaves a broken picture", () => {
+        render(<AppImage src={own} alt="Boho" fill sizes="50vw" />);
+        expect(img().getAttribute("src")).toContain("/_next/image?url=");
+
+        fireEvent.error(img());
+        expect(img().getAttribute("src")).toBe(own);
+        expect(img().getAttribute("srcset")).toBeNull();
+    });
+
+    it("tries the resized version again for a different image", () => {
+        const view = render(<AppImage src={own} alt="Boho" fill sizes="50vw" />);
+        fireEvent.error(img());
+        view.rerender(<AppImage src={own.replace("Boho", "Other")} alt="Boho" fill sizes="50vw" />);
+        expect(img().getAttribute("src")).toContain("/_next/image?url=");
+    });
+
+    it("tells the caller only when the original fails too", () => {
+        const onError = vi.fn();
+        render(<AppImage src={own} alt="Boho" fill sizes="50vw" onError={onError} />);
+        fireEvent.error(img());
+        expect(onError).not.toHaveBeenCalled();
+        fireEvent.error(img());
+        expect(onError).toHaveBeenCalledTimes(1);
+        expect(img().className).not.toContain("app-image-pending");
+    });
+});
+
 describe("AppImage without a source", () => {
     it("keeps the box and the description instead of crashing", () => {
         render(<AppImage src="" alt="Boho" fill sizes="50vw" className="object-cover" />);
