@@ -15,6 +15,7 @@ import { Button, Input, Card, Badge, useToast } from "@/components/ui";
 import { ShieldCheck, ArrowLeft, Info, Tag } from "lucide-react";
 import StripeCheckout from "@/components/StripeCheckout";
 import { formatUSPhone, isValidUSPhone } from "@/src/lib/utils";
+import { AppImage } from "@/components/ui/AppImage";
 
 // --- Helpers ---
 function formatCents(cents: number) {
@@ -439,7 +440,7 @@ function ShopCheckoutInner() {
                                         </div>
                                         <p className="font-bold text-slate-900 dark:text-white uppercase tracking-widest text-xs">Credit / Debit Card</p>
                                     </div>
-                                    <img src="https://upload.wikimedia.org/wikipedia/commons/b/ba/Stripe_Logo%2C_revised_2016.svg" alt="Stripe" className="h-4 grayscale opacity-60" />
+                                    <AppImage src="https://upload.wikimedia.org/wikipedia/commons/b/ba/Stripe_Logo%2C_revised_2016.svg" alt="Stripe" width={38} height={16} className="h-4 w-auto grayscale opacity-60" />
                                 </div>
                                 <p className="text-xs text-slate-400 ml-10 mb-4">Secure credit card payment processed via Stripe.</p>
                             </button>
@@ -454,7 +455,7 @@ function ShopCheckoutInner() {
                                         </div>
                                         <p className="font-bold text-slate-900 dark:text-white uppercase tracking-widest text-xs">PayPal</p>
                                     </div>
-                                    <img src="https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg" alt="PayPal" className="h-4 grayscale opacity-60" />
+                                    <AppImage src="https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg" alt="PayPal" width={60} height={16} className="h-4 w-auto grayscale opacity-60" />
                                 </div>
                                 <p className="text-xs text-slate-400 ml-10 mb-4">Pay with your PayPal balance or linked accounts.</p>
                             </button>
@@ -582,7 +583,7 @@ function ShopCheckoutInner() {
                                             "Processing..."
                                         ) : (
                                             <>
-                                                Pay with <img src="/paypal-logo.svg" alt="PayPal" className="h-5 ml-1" />
+                                                Pay with <AppImage src="https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg" alt="PayPal" width={75} height={20} className="h-5 w-auto ml-1" />
                                             </>
                                         )}
                                     </Button>

@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { useCart } from "@/src/lib/shop/cartStore";
 import { Card, Badge } from "@/components/ui";
+import { AppImage } from "@/components/ui/AppImage";
 import { ShoppingBag, Trash2, Plus, Minus, ArrowLeft, ShieldCheck, Clock } from "lucide-react";
 
 export default function CartPage() {
@@ -48,10 +49,12 @@ export default function CartPage() {
                             <Card key={item.productId + item.variantId} className="p-6 rounded-[2rem] border-slate-100 dark:border-slate-800 group hover:shadow-xl transition-all duration-300">
                                 <div className="flex gap-6">
                                     <div className="w-24 h-24 sm:w-32 sm:h-32 rounded-2xl overflow-hidden bg-slate-50 dark:bg-slate-950/40 relative flex-shrink-0 border border-slate-100 dark:border-slate-800">
-                                        <img
+                                        <AppImage
                                             src={item.image}
                                             alt={item.name}
-                                            className="w-full h-full object-cover"
+                                            fill
+                                            sizes="128px"
+                                            className="object-cover"
                                         />
                                     </div>
                                     <div className="flex-1 flex flex-col sm:flex-row justify-between gap-4">
@@ -167,9 +170,9 @@ export default function CartPage() {
                                     Pick up ready in 2-4 hours
                                 </div>
                                 <div className="bg-slate-900/5 dark:bg-slate-50/5 p-4 rounded-2xl flex items-center justify-between gap-4 grayscale opacity-60">
-                                    <img src="https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg" alt="PayPal" className="h-4" />
+                                    <AppImage src="https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg" alt="PayPal" width={60} height={16} className="h-4 w-auto" />
                                     <div className="w-px h-6 bg-slate-300 dark:bg-slate-700" />
-                                    <img src="https://upload.wikimedia.org/wikipedia/commons/b/ba/Stripe_Logo%2C_revised_2016.svg" alt="Stripe" className="h-6" />
+                                    <AppImage src="https://upload.wikimedia.org/wikipedia/commons/b/ba/Stripe_Logo%2C_revised_2016.svg" alt="Stripe" width={58} height={24} className="h-6 w-auto" />
                                 </div>
                             </div>
                         </Card>

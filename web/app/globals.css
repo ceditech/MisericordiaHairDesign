@@ -109,9 +109,9 @@ body {
 }
 
 /* <AppImage>: a short opacity-only fade as an image arrives, so nothing moves or resizes. */
+/* No end value on purpose: the fade finishes at the image's own opacity (some images are styled dimmer). */
 @keyframes app-image-fade {
   from { opacity: 0; }
-  to { opacity: 1; }
 }
 
 .app-image-pending {

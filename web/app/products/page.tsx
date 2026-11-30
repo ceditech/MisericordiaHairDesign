@@ -6,6 +6,7 @@ import { ProductModal } from "@/components/Shop/ProductModal";
 import { Button, Card, Badge, Input, Skeleton } from "@/components/ui";
 import { Search, ShoppingCart, Info, Filter, ArrowUpDown } from "lucide-react";
 import { subscribeToProducts } from "@/src/lib/firebase/ownerService";
+import { AppImage } from "@/components/ui/AppImage";
 
 export default function ProductsPage() {
     const [products, setProducts] = useState<Product[]>([]);
@@ -133,10 +134,12 @@ export default function ProductsPage() {
                                 className="relative aspect-square overflow-hidden bg-slate-100 dark:bg-slate-800 cursor-pointer"
                                 onClick={() => openProduct(product)}
                             >
-                                <img
+                                <AppImage
                                     src={product.images[0]}
                                     alt={product.name}
-                                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                                    fill
+                                    sizes="(min-width: 1024px) 280px, (min-width: 640px) 50vw, 100vw"
+                                    className="object-cover transition-transform duration-700 group-hover:scale-110"
                                 />
                                 <div className="absolute top-4 left-4 z-10 flex flex-col gap-2">
                                     <span className="bg-white/95 backdrop-blur-sm text-slate-900 text-[10px] font-black px-3 py-1 rounded-lg uppercase tracking-wider shadow-sm border border-slate-100">
