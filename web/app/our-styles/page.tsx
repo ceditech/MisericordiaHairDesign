@@ -217,7 +217,8 @@ export default function OurStylesPage() {
                                     width={600}
                                     height={800}
                                     sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                                    loading={index < 3 ? "eager" : "lazy"}
+                                    // Column layout: images fill downwards, so the tops of the (up to three) columns are spread through the list.
+                                    loading={index < 2 || index % Math.ceil(styles.length / 3) === 0 ? "eager" : "lazy"}
                                     className={`block w-full h-auto object-cover transition-transform duration-700 group-hover:scale-110 ${index % 3 === 0 ? "aspect-[3/4]" : index % 3 === 1 ? "aspect-square" : "aspect-[4/5]"
                                         }`}
                                 />
