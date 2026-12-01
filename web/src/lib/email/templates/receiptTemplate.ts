@@ -161,7 +161,7 @@ export function generateElegantReceiptEmail(
             </div>
             ` : `
             <div style="text-align: center; margin-top: 40px;">
-                <a href="${getAppUrl()}/owner/dashboard" class="button" style="color: white;">View in Dashboard</a>
+                <a href="${getAppUrl()}/owner" class="button" style="color: white;">View in Dashboard</a>
             </div>
             `}
         </div>
