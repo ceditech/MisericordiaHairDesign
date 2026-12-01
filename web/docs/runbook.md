@@ -2,6 +2,24 @@
 
 Operational procedures. Items marked **Owner to confirm** depend on setup that is not recorded in the repo. Do each step on the **dev** project first, then production.
 
+## First deploy on the Firebase project
+
+The app runs on the Firebase project `misericordiahairdesign` (`.firebaserc` and `apphosting.yaml` agree; a test checks it). `misericordiahairdesign.com` is not registered yet, so the app is served from the address App Hosting gives the backend (`https://<backend>--misericordiahairdesign.<region>.hosted.app`). Do these once:
+
+1. **Billing**: App Hosting needs the Blaze (pay-as-you-go) plan on the project.
+2. **Secrets**: create all eight in this project, each starts at version 1 and `apphosting.yaml` pins `@1`. Use the test keys first:
+   `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `FIREBASE_SERVICE_ACCOUNT_KEY` (a service account key for this project), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (the OAuth client used by "Connect Gmail", created in this project), `CRON_SECRET`.
+   ```
+   npx firebase-tools apphosting:secrets:set NAME --project misericordiahairdesign
+   ```
+   A rollout fails if a pinned secret or version does not exist.
+3. **Backend**: Firebase console > App Hosting > create a backend, connect the GitHub repository, set the root directory to `web` and the live branch, then note its address.
+4. **Address**: put that address in `apphosting.yaml` as `NEXT_PUBLIC_APP_URL`, change `GOOGLE_REDIRECT_URI` to `<address>/api/admin/email/callback`, and update `DEFAULT_APP_URL` in `src/lib/config/appUrl.ts` and the tests that name it. Register the same callback address on the Google OAuth client.
+5. **Sign-in**: Authentication > Settings > Authorized domains: add the App Hosting address's host.
+6. **Rules**: deploy `firestore.rules` and `storage.rules` (see "Restore Firestore or Storage rules").
+
+When the real domain is bought, repeat steps 4 and 5 with it, and connect it to the backend in App Hosting.
+
 ## Rotate a secret
 
 Secrets (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYPAL_CLIENT_SECRET`, `GOOGLE_CLIENT_SECRET`, `FIREBASE_SERVICE_ACCOUNT_KEY`, `CRON_SECRET`) live in Google Secret Manager and are bound in `apphosting.yaml` as `NAME@version`.
@@ -11,7 +29,7 @@ Secrets (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYPAL_CLIENT_SECRET`, `
 3. Point `apphosting.yaml` at the new version number (`NAME@2`, ...) and roll out the app.
 4. Confirm a payment or login works, then revoke the old value at the provider.
 
-A leaked service-account key: delete the key in Google Cloud IAM first, then do the steps above. Never keep key files in the repo; `scripts/gen-env-key.js` reads one from outside it, and its hardcoded file name must be edited to match your key.
+A leaked service-account key: delete the key in Google Cloud IAM first, then do the steps above. Never keep key files in the repo; `node scripts/gen-env-key.js <path-to-key.json>` reads one from outside it and prints the `.env.local` line.
 
 ## Replay a Stripe webhook
 
@@ -39,7 +57,7 @@ The rules are in git (`firestore.rules`, `storage.rules`).
 1. Generate a long random value and store it as the secret `CRON_SECRET`. This must happen **before** the rollout that binds it in `apphosting.yaml`, or the rollout fails because the secret does not exist:
 
    ```powershell
-   npx firebase-tools apphosting:secrets:set CRON_SECRET --project dedesbraids-site
+   npx firebase-tools apphosting:secrets:set CRON_SECRET --project misericordiahairdesign
    ```
 
    Paste the value when asked, and allow the App Hosting backend to read it if it offers.
@@ -54,7 +72,7 @@ The rules are in git (`firestore.rules`, `storage.rules`).
 
 1. **Stripe**: in the Stripe dashboard switch to live mode and copy the live secret key (`sk_live_...`) and publishable key (`pk_live_...`). Create a **live** webhook endpoint for `https://<site>/api/stripe/webhook` and copy its signing secret.
 2. **PayPal**: in the PayPal developer dashboard create or open the **Live** app and copy its client ID and secret.
-3. Add new versions of the secrets `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` (`npx firebase-tools apphosting:secrets:set NAME --project dedesbraids-site`).
+3. Add new versions of the secrets `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` (`npx firebase-tools apphosting:secrets:set NAME --project misericordiahairdesign`).
 4. In `apphosting.yaml` bump those four `@version` numbers, set `PAYPAL_MODE` to `"live"` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` to the `pk_live_` key. A test fails if PayPal's mode and the Stripe key disagree.
 5. Roll out, then make one real booking with each provider and confirm the booking, the emails and the payment in each dashboard.
 

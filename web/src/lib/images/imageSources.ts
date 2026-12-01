@@ -11,8 +11,7 @@ const BUCKETS = Array.from(
     new Set(
         [
             process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-            // The project's bucket (apphosting.yaml) and the one the built-in style list points at.
-            "dedesbraids-site.firebasestorage.app",
+            // The project's bucket (also in apphosting.yaml) and the one the built-in style list points at.
             "misericordiahairdesign.firebasestorage.app",
         ].filter((b): b is string => !!b)
     )

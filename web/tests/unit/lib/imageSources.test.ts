@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { canOptimizeImage, normalizeImageSrc, remoteImagePatterns } from "@/src/lib/images/imageSources";
 import nextConfig from "@/next.config";
 
-const own = "dedesbraids-site.firebasestorage.app";
-const legacy = "misericordiahairdesign.firebasestorage.app";
+const own = "misericordiahairdesign.firebasestorage.app";
+const retired = "dedesbraids-site.firebasestorage.app";
 
 describe("canOptimizeImage", () => {
     it.each([
         `https://firebasestorage.googleapis.com/v0/b/${own}/o/styles%2Fa.jpg?alt=media&token=abc`,
-        `https://storage.googleapis.com/${legacy}/styles/Boho.png`,
+        `https://storage.googleapis.com/${own}/styles/Boho.png`,
         `https://storage.googleapis.com/${own}/hero/x.png`,
         "/images/hero.jpg",
     ])("optimizes our own images: %s", (src) => {
@@ -22,6 +22,9 @@ describe("canOptimizeImage", () => {
         // another project's bucket must not be resized through our server
         "https://firebasestorage.googleapis.com/v0/b/someone-else.appspot.com/o/x.jpg?alt=media",
         "https://storage.googleapis.com/someone-else/x.png",
+        // the retired project's bucket is not ours any more
+        `https://storage.googleapis.com/${retired}/styles/Boho.png`,
+        `https://firebasestorage.googleapis.com/v0/b/${retired}/o/x.jpg?alt=media`,
         `https://storage.googleapis.com/${own}.evil.example/x.png`,
         `http://storage.googleapis.com/${own}/x.png`,
         `https://storage.googleapis.com.evil.example/${own}/x.png`,
