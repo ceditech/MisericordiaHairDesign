@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/src/hooks/useAuth";
 import { signInUser, signInWithGoogle, signUpUser } from "@/src/lib/firebase/auth";
+import { canAccessDashboard } from "@/src/lib/auth/dashboardAccess";
 import { getDb } from "@/src/lib/firebase/client";
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { Button, Input, Card } from "@/components/ui";
@@ -35,7 +36,7 @@ export default function LoginPage() {
 
         if (user && !roleLoading && !hasRedirected.current) {
             hasRedirected.current = true;
-            if (role === "owner" || role === "assistant") {
+            if (canAccessDashboard(user, role)) {
                 safePush("/owner");
             } else {
                 safePush("/");

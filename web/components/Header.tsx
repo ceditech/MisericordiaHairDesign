@@ -9,6 +9,7 @@ import { useCart } from "@/src/lib/shop/cartStore";
 
 import { useAuth } from "@/src/hooks/useAuth";
 import { useIsMounted } from "@/src/hooks/useIsMounted";
+import { canAccessDashboard } from "@/src/lib/auth/dashboardAccess";
 
 function subscribeToHash(onChange: () => void) {
     window.addEventListener("hashchange", onChange);
@@ -49,7 +50,7 @@ export default function Header() {
         { href: "/#services", label: "Services" },
         { href: "/our-styles", label: "Our Styles" },
         { href: "/products", label: "Products" },
-        ...(mounted && role === "owner" ? [{ href: "/owner", label: "Dashboard" }] : [{ href: "/affiliate", label: "Affiliates" }]),
+        ...(mounted && canAccessDashboard(user, role) ? [{ href: "/owner", label: "Dashboard" }] : [{ href: "/affiliate", label: "Affiliates" }]),
         { href: "/contact", label: "Contact" },
     ];
 
