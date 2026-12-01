@@ -7,12 +7,17 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Owner accounts by email. The email must be verified: Firebase lets anyone sign up with an address they
+    // do not own, so an unverified match must never grant access. (Old and test addresses were removed for
+    // this reason.) Anyone else with staff access gets it from the role on their users/{uid} document.
+    function isOwnerEmail() {
+      return request.auth.token.email_verified == true &&
+        request.auth.token.email in ['mariefleurekpe@gmail.com', 'sales@edxstore.com'];
+    }
+
     function isOwner() {
       return isAuthenticated() && 
-        (request.auth.token.email in ['info@dedesbraids.com', 'e.noom@test.com', 'sales@edxstore.com', 'dedeadmin@example.com'] ||
-         // The owner's Gmail account counts only with a verified email: Firebase lets anyone sign up with an
-         // address they do not own, so an unverified match must not grant access.
-         (request.auth.token.email == 'mariefleurekpe@gmail.com' && request.auth.token.email_verified == true) ||
+        (isOwnerEmail() ||
          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['owner', 'admin', 'assistant']);
     }
 
