@@ -55,13 +55,13 @@ describe("email links use the configured app URL", () => {
         expect(client).not.toContain("misericordiahairdesign.com/contact");
 
         const owner = generateElegantReceiptEmail(draft, "b1", "owner", "$50.00");
-        expect(owner).toContain('href="https://staging.example.com/owner/dashboard"');
+        expect(owner).toContain('href="https://staging.example.com/owner"');
     });
 
     it("receipt: unchanged production links when no URL is configured", () => {
         vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
         expect(generateElegantReceiptEmail(draft, "b1", "client", "$50.00")).toContain('href="https://misericordiahairdesign.com/contact"');
-        expect(generateElegantReceiptEmail(draft, "b1", "owner", "$50.00")).toContain('href="https://misericordiahairdesign.com/owner/dashboard"');
+        expect(generateElegantReceiptEmail(draft, "b1", "owner", "$50.00")).toContain('href="https://misericordiahairdesign.com/owner"');
     });
 
     it("reminder: the policies link follows the configured URL", () => {
