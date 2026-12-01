@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import { assertFails, assertSucceeds, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
 import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from "firebase/firestore";
-import { actors, createRulesEnv, seedDocs, seedStaff } from "./helpers";
+import { actors, createRulesEnv, OWNER_ALLOWLIST_EMAIL, seedDocs, seedStaff } from "./helpers";
 
 /**
  * BASELINE tests for firestore.rules (audit Phase 3.1).
@@ -170,6 +170,36 @@ describe("staff (owner, admin, assistant)", () => {
             await assertSucceeds(setDoc(doc(db, `${col}/x`), { a: 1 }));
             await assertSucceeds(getDoc(doc(db, `${col}/x`)));
         }
+    });
+
+    it("the developer address on the allowlist has access only while its email is verified", async () => {
+        const verified = actors.withEmail(env, OWNER_ALLOWLIST_EMAIL, true).firestore();
+        await assertSucceeds(getDoc(doc(verified, "bookings/x")));
+        const unverified = actors.withEmail(env, OWNER_ALLOWLIST_EMAIL, false).firestore();
+        for (const col of OWNER_ONLY) {
+            await assertFails(setDoc(doc(unverified, `${col}/x`), { a: 1 }));
+            await assertFails(getDoc(doc(unverified, `${col}/x`)));
+        }
+    });
+
+    it.each(["info@dedesbraids.com", "e.noom@test.com", "dedeadmin@example.com"])(
+        "%s is no longer an owner address: no access, verified or not (anyone could sign up with it)",
+        async (email) => {
+            for (const verified of [true, false]) {
+                const db = actors.withEmail(env, email, verified).firestore();
+                for (const col of OWNER_ONLY) {
+                    await assertFails(setDoc(doc(db, `${col}/x`), { a: 1 }));
+                    await assertFails(getDoc(doc(db, `${col}/x`)));
+                }
+                await assertFails(setDoc(doc(db, "products/x"), { a: 1 }));
+            }
+        }
+    );
+
+    it("a verified address that is not on the list gets no access either", async () => {
+        const db = actors.withEmail(env, "stranger@example.com", true).firestore();
+        await assertFails(getDoc(doc(db, "bookings/x")));
+        await assertFails(setDoc(doc(db, "products/x"), { a: 1 }));
     });
 
     it("the owner's Gmail account has full access once its email is verified", async () => {
