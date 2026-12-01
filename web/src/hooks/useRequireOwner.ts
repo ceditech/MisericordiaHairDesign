@@ -4,16 +4,18 @@ import { isAbortError } from "@/src/lib/errors";
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "./useAuth";
+import { canAccessDashboard } from "@/src/lib/auth/dashboardAccess";
 
 /**
- * Hook to require a logged-in user with the 'owner' role.
- * Redirects to /login if not authenticated.
- * Returns true if authenticated as owner, false otherwise.
+ * Gate for the owner dashboard pages (see canAccessDashboard for who is allowed).
+ * Redirects to /login when signed out and to /restricted when the account is not allowed.
+ * Returns true only when the dashboard may be shown.
  */
 export const useRequireOwner = () => {
     const { user, isLoading: loading, role, roleLoading } = useAuth();
     const router = useRouter();
     const hasRedirected = useRef(false);
+    const allowed = canAccessDashboard(user, role);
 
     useEffect(() => {
         const safePush = async (url: string) => {
@@ -24,22 +26,16 @@ export const useRequireOwner = () => {
             }
         };
 
-        if (typeof window !== 'undefined' && window.location.search.includes('demo=true')) {
-            return;
-        }
-
         if (!loading && !roleLoading && !hasRedirected.current) {
             if (!user) {
                 hasRedirected.current = true;
                 safePush("/login");
-            } else if (role !== "owner" && role !== "assistant") {
+            } else if (!allowed) {
                 hasRedirected.current = true;
                 safePush("/restricted");
             }
         }
-    }, [user, loading, role, roleLoading, router]);
+    }, [user, allowed, loading, roleLoading, router]);
 
-    const isDemo = typeof window !== 'undefined' && window.location.search.includes('demo=true');
-
-    return isDemo || (!loading && !roleLoading && user && (role === "owner" || role === "assistant"));
+    return !loading && !roleLoading && allowed;
 };
