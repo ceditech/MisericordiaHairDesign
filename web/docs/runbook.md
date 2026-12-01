@@ -36,11 +36,29 @@ The rules are in git (`firestore.rules`, `storage.rules`).
 
 `POST /api/admin/reminders` emails clients with a confirmed booking tomorrow and marks it `reminderSent`.
 
-1. Generate a long random value and store it as the secret `CRON_SECRET`.
+1. Generate a long random value and store it as the secret `CRON_SECRET`. This must happen **before** the rollout that binds it in `apphosting.yaml`, or the rollout fails because the secret does not exist:
+
+   ```powershell
+   npx firebase-tools apphosting:secrets:set CRON_SECRET --project dedesbraids-site
+   ```
+
+   Paste the value when asked, and allow the App Hosting backend to read it if it offers.
 2. Create a scheduler (Cloud Scheduler or any cron) that sends `POST https://<site>/api/admin/reminders` with the header `Authorization: Bearer <CRON_SECRET>` once a day.
 3. Without `CRON_SECRET`, only a super admin can trigger it (from the dashboard).
 
 **Owner to confirm** which scheduler is used today. "Tomorrow" is the salon's calendar day in `America/Chicago` (`src/lib/reminders/targetDate.ts`), whatever the server's time zone is.
+
+## Go live with payments
+
+`apphosting.yaml` is set to test money: `PAYPAL_MODE: "sandbox"`, and the Stripe and PayPal secrets are whatever versions are bound. Do this on the production backend only when you are ready to take real payments, and test each step with a small real payment you then refund.
+
+1. **Stripe**: in the Stripe dashboard switch to live mode and copy the live secret key (`sk_live_...`) and publishable key (`pk_live_...`). Create a **live** webhook endpoint for `https://<site>/api/stripe/webhook` and copy its signing secret.
+2. **PayPal**: in the PayPal developer dashboard create or open the **Live** app and copy its client ID and secret.
+3. Add new versions of the secrets `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` (`npx firebase-tools apphosting:secrets:set NAME --project dedesbraids-site`).
+4. In `apphosting.yaml` bump those four `@version` numbers, set `PAYPAL_MODE` to `"live"` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` to the `pk_live_` key. A test fails if PayPal's mode and the Stripe key disagree.
+5. Roll out, then make one real booking with each provider and confirm the booking, the emails and the payment in each dashboard.
+
+To go back to test money, restore the previous versions and `"sandbox"`.
 
 ## Clean up legacy draft passwords
 

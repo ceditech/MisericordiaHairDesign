@@ -21,9 +21,26 @@ describe("apphosting.yaml", () => {
     });
 
     it("keeps secrets out of plain values", () => {
-        for (const secretName of ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "PAYPAL_CLIENT_SECRET", "FIREBASE_SERVICE_ACCOUNT_KEY", "GOOGLE_CLIENT_SECRET"]) {
+        for (const secretName of ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "PAYPAL_CLIENT_ID", "PAYPAL_CLIENT_SECRET", "FIREBASE_SERVICE_ACCOUNT_KEY", "GOOGLE_CLIENT_SECRET", "CRON_SECRET"]) {
             expect(valueOf(secretName), secretName).toBeUndefined();
             expect(yaml).toMatch(new RegExp(`- variable: ${secretName}\\n\\s+secret: `));
         }
+    });
+
+    it("pins every secret to a version, so a rotation is a reviewed change", () => {
+        const bindings = Array.from(yaml.matchAll(/- variable: (\w+)\n\s+secret: (\S+)/g));
+        expect(bindings.length).toBeGreaterThan(0);
+        for (const [, variable, secret] of bindings) expect(secret, variable).toMatch(/^[A-Z0-9_]+@\d+$/);
+    });
+
+    it("binds CRON_SECRET, which the scheduled reminders call needs (create the secret before rolling this out)", () => {
+        expect(yaml).toMatch(/- variable: CRON_SECRET\n\s+secret: CRON_SECRET@\d+/);
+    });
+
+    it("states the PayPal mode explicitly, and switches PayPal and Stripe's public key together", () => {
+        const mode = valueOf("PAYPAL_MODE");
+        expect(["sandbox", "live"]).toContain(mode);
+        const publishable = valueOf("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY") ?? "";
+        expect(publishable.startsWith(mode === "live" ? "pk_live_" : "pk_test_"), `PAYPAL_MODE=${mode} with ${publishable.slice(0, 8)}...`).toBe(true);
     });
 });

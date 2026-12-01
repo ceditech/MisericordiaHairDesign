@@ -28,6 +28,10 @@ env:
     value: "pk_test_51TCwmTGhGPCysRtGD4N3m6RVPYPqwhC7I8Kw6shRnu11foLQVgQJgF02h9vPBw3UtGOq4lluNhtTlpOOUBFLBLtu00vGCgeFM3"
   - variable: GOOGLE_REDIRECT_URI
     value: "https://misericordiahairdesign.com/api/admin/email/callback"
+  # PayPal mode: "sandbox" (test money) or "live". Keep it in step with the PayPal secrets and Stripe's
+  # public key above. To take real payments, follow "Go live with payments" in docs/runbook.md.
+  - variable: PAYPAL_MODE
+    value: "sandbox"
 
   - variable: STRIPE_SECRET_KEY
     secret: STRIPE_SECRET_KEY@1
@@ -43,3 +47,7 @@ env:
     secret: GOOGLE_CLIENT_ID@2
   - variable: GOOGLE_CLIENT_SECRET
     secret: GOOGLE_CLIENT_SECRET@2
+  # Shared secret the reminders scheduler sends. Create the secret BEFORE rolling this out, or the rollout fails:
+  #   npx firebase-tools apphosting:secrets:set CRON_SECRET --project dedesbraids-site
+  - variable: CRON_SECRET
+    secret: CRON_SECRET@1
