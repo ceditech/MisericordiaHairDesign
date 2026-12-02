@@ -1,10 +1,10 @@
 # Runbook
 
-Operational procedures. Items marked **Owner to confirm** depend on setup that is not recorded in the repo. Do each step on the **dev** project first, then production.
+Operational procedures. Items marked **Owner to confirm** depend on setup that is not recorded in the repo. There is one Firebase project (`misericordiahairdesign`), so try risky steps in the emulators and CI first.
 
 ## First deploy on the Firebase project
 
-The app runs on the Firebase project `misericordiahairdesign` (`.firebaserc` and `apphosting.yaml` agree; a test checks it). `misericordiahairdesign.com` is not registered yet, so the app is served from the address App Hosting gives the backend (`https://<backend>--misericordiahairdesign.<region>.hosted.app`). Do these once:
+The app runs on the Firebase project `misericordiahairdesign` (`.firebaserc` and `apphosting.yaml` agree; a test checks it). `misericordiahairdesign.com` is registered and connected to the backend as a custom domain; the app is also reachable at the address App Hosting gives the backend (`https://<backend>--misericordiahairdesign.<region>.hosted.app`). Do these once:
 
 1. **Billing**: App Hosting needs the Blaze (pay-as-you-go) plan on the project.
 2. **Secrets**: create all eight in this project, each starts at version 1 and `apphosting.yaml` pins `@1`. Use the test keys first:
@@ -14,11 +14,18 @@ The app runs on the Firebase project `misericordiahairdesign` (`.firebaserc` and
    ```
    A rollout fails if a pinned secret or version does not exist.
 3. **Backend**: Firebase console > App Hosting > create a backend, connect the GitHub repository, set the root directory to `web` and the live branch, then note its address.
-4. **Address**: put that address in `apphosting.yaml` as `NEXT_PUBLIC_APP_URL`, change `GOOGLE_REDIRECT_URI` to `<address>/api/admin/email/callback`, and update `DEFAULT_APP_URL` in `src/lib/config/appUrl.ts` and the tests that name it. Register the same callback address on the Google OAuth client.
+4. **Address**: nothing to change in the code. `DEFAULT_APP_URL` and `GOOGLE_REDIRECT_URI` already use `https://misericordiahairdesign.com`. Register the callback `https://misericordiahairdesign.com/api/admin/email/callback` as an authorized redirect URI on the Google OAuth client.
 5. **Sign-in**: Authentication > Settings > Authorized domains: add the App Hosting address's host.
 6. **Rules**: deploy `firestore.rules` and `storage.rules` (see "Restore Firestore or Storage rules").
 
-When the real domain is bought, repeat steps 4 and 5 with it, and connect it to the backend in App Hosting.
+## Connect the custom domain, and what happened on the first rollout
+
+1. **Rollout without secrets.** The eight secrets did not exist, and a rollout fails if a bound secret is missing, so the first rollout used the throwaway branch `deploy/first-rollout` (same code, secret bindings commented out). Never merge that branch. When the secrets exist, release to `main` and switch the backend's live branch to `main` (Settings > Deployment); then delete the throwaway branch.
+2. **Build failure 1:** a test imported `next.config`, which App Hosting replaces during its build (type check fails with "has no default export"). Fixed in #67; a test keeps it fixed.
+3. **Resizing off:** App Hosting's build sets `images.unoptimized = true` unless the config says otherwise, so `/_next/image` returned 404. `next.config.ts` now sets `unoptimized: false` (#68). Check after a rollout: `/_next/image?url=<one of our bucket images>&w=640&q=75` returns a small WebP.
+4. **Custom domain** (App Hosting > Settings > Domains > Add custom domain): add the records Firebase shows (an A record, a TXT `fah-claim=...` record and an `_acme-challenge_...` CNAME) in the DNS panel, and delete any A record pointing at `127.0.0.1` (a registrar placeholder).
+5. **The records only work if the domain's name servers point at the DNS that holds them.** Here the zone lives in the reseller's DNS panel, but a new domain starts on the registrar's parking name servers (they answer `127.0.0.1`). Copy the names from the panel's NS Records tab into the registrar's Manage Name Servers. Check from outside with DNS over HTTPS (for example `https://dns.google/resolve?name=<domain>&type=A`) and the registry record (`https://rdap.verisign.com/com/v1/domain/<domain>`); a local PC may need `ipconfig /flushdns`.
+6. After Firebase verifies the records the status shows "Minting certificate" (minutes to a few hours), then "Connected". Add `www.<domain>` as a second custom domain with "Redirect to an existing website" pointing at the main domain. Add both domains and the `hosted.app` address to Authentication > Settings > Authorized domains.
 
 ## Rotate a secret
 
@@ -48,7 +55,7 @@ The rules are in git (`firestore.rules`, `storage.rules`).
 2. Check it out on a branch, run `npm run test:rules` from `web/`, and deploy to dev: `npm run firebase:deploy:dev`.
 3. Smoke-test sign-in, a booking draft, and an owner-dashboard save on dev, then `npm run firebase:deploy:prod`.
 
-`.firebaserc` is empty in the repo, so the `default` and `prod` aliases must exist on the machine running the deploy. **Owner to confirm** which Firebase project is dev and which is prod.
+`.firebaserc` maps `default` and `prod` to the one project `misericordiahairdesign`, so `firebase:deploy:dev` and `firebase:deploy:prod` hit the same project. There is no separate dev project.
 
 ## Schedule appointment reminders
 

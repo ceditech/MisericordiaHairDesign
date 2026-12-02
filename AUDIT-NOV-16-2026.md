@@ -351,3 +351,84 @@ Surgical, behavior-preserving, test-backed (characterization tests first):
 
 ---
 *No code was changed to produce this document. Findings marked **(verify)** were inferred from partial reads or stale artifacts and must be confirmed in Phase 0.*
+
+---
+
+## Progress tracker (updated 2 December 2026)
+
+Single source of truth for what is merged. Branch: `feature/misericordia-hd` (all work through PR #68). Next session: read `claudehandoff.md` first.
+
+### Phase status
+
+| Phase | Status | Notes |
+|---|---|---|
+| 0 Safety net | Done | #5 |
+| 1 Secure admin APIs | Done | #6-#10; dashboard access fix #63 |
+| 2 Trustworthy payment amounts | Done | #17-#22, #34 |
+| 3 Firestore/Storage rules | Done in the repo, **deployed to `misericordiahairdesign` on 2 Dec 2026 and verified** | #11-#15, #64 (owner allowlist needs a verified email) |
+| 4 Clean up | Done | #24, #25 |
+| 5 Tests and CI | Done, grows with each PR | #5, #31; CI jobs `quality` and `rules` |
+| 6 Build, type, lint health | Mostly done: gate has 0 errors; full lint has 6 errors, all `any` in the legacy owner tabs | #25-#31, #35-#37, #57 |
+| 7 Consolidate duplicates | Done except **7.4 (remove the legacy owner dashboard), waiting on the owner** | #32-#34 |
+| 8 Finish in-progress work | Done | #23, #38, #39 |
+| 9 Code quality and refactors | Done | #41-#52 |
+| 10 Config, docs, README | Code done. Open: custom domain certificate and `www`, the eight secrets, release to `main`, live payments, staging project | #40, #53-#56, #65, #66 |
+| Extra: images | Done | #58-#61 (`AppImage`), #68 (resizing on App Hosting) |
+| Extra: first deployment | App Hosting backend `misericordia-web` live from `deploy/first-rollout` (no secrets yet) | #66, #67, #68 |
+
+### Merged pull requests
+
+| PR | Title |
+|---|---|
+| #1-#4 | Earlier restoration and feature work (before the audit) |
+| #5 | Phase 0 safety net (test harness, CI, build fix) |
+| #6 | Phase 1.1 requireRole/withAuth guard and authFetch |
+| #7 | Phase 1.2-1.4 auth on seed, reactivate, add-assistant |
+| #8 | Phase 1.5 protect email sender routes, sign Gmail OAuth state |
+| #9 | Phase 1.6 reminders endpoint fails closed |
+| #10 | Phase 1.7 harden public affiliate routes |
+| #11 | Phase 3.1 baseline Firestore and Storage rules tests |
+| #12 | Phase 3.4 users cannot change their own role or read other profiles |
+| #13 | Phase 3.3 stop storing account passwords in booking drafts |
+| #14 | Phase 3.8 restrict Storage writes to staff |
+| #15 | Phase 3.5 only staff manage reviews |
+| #16 | Customer's own bookings through a protected API route |
+| #17 | Shop orders created on the server with the correct total |
+| #18 | Confirm shop orders on the success page, capture PayPal |
+| #19 | No sales tax on booking services |
+| #20 | Complete PayPal booking payments |
+| #21 | Validate promo codes on the server |
+| #22 | Verify Stripe payments before finalizing |
+| #23 | Shop order confirmation emails |
+| #24 | Remove debug/dev pages and scratch files |
+| #25 | Non-breaking npm audit fixes |
+| #26 | Upgrade firebase-admin 10 to 14 |
+| #27-#31 | Lint and type health (mechanical fixes, `any` in API and libs, owner stats, setState-in-effect, CI lint gate) |
+| #32-#34 | Remove dead duplicates, move `web/lib` into `web/src/lib`, remove unused create-payment-intent route |
+| #35-#37 | Remove `any` from customer pages, Stitch owner components, StitchStyles and StitchInventory |
+| #38 | Owner presets saved in the `presets` collection |
+| #39 | Phase 8 docs cleanup, reject unknown booking styles |
+| #40 | README, env template, data model, runbook |
+| #41 | Reminders computed in the salon's time zone |
+| #42, #43 | Rate limit and validate public contact and availability routes |
+| #44-#47 | Booking page logic extracted, English date format, render test, draft restore fixes |
+| #48, #49 | Booking page components, `useBookingDraft` hook and step components |
+| #50 | Split `ownerService` into area modules |
+| #51, #52 | Checkout helpers (tests first) and checkout components |
+| #53 | `getAppUrl()` helper |
+| #54 | Gmail redirect (production domain) |
+| #55 | Customer phone and email from `legal.ts` only |
+| #56 | Super admin and owner notification emails from one helper |
+| #57 | Safe lint fixes, wider CI lint gate |
+| #58-#61 | `AppImage` for style, shop, home/blog and preview/dashboard images |
+| #62 | Owner receipt "View in Dashboard" link fixed |
+| #63 | Verified super admins can open the dashboard; `?demo=true` removed |
+| #64 | Owner allowlist needs a verified email; old and test addresses removed |
+| #65 | PayPal mode stated, `CRON_SECRET` bound, go-live checklist |
+| #66 | Move the app to the `misericordiahairdesign` Firebase project |
+| #67 | Stop a test importing `next.config` (broke the App Hosting build) |
+| #68 | Image resizing turned on explicitly for App Hosting |
+
+### Open items
+
+See `claudehandoff.md` section 6 for the ordered list (domain, secrets, release to `main`, owner role, go-live payments, backlog needing decisions).
