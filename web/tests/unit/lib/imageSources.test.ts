@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { canOptimizeImage, normalizeImageSrc, remoteImagePatterns } from "@/src/lib/images/imageSources";
-import nextConfig from "@/next.config";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 const own = "misericordiahairdesign.firebasestorage.app";
 const retired = "dedesbraids-site.firebasestorage.app";
@@ -56,8 +57,12 @@ describe("normalizeImageSrc", () => {
 });
 
 describe("next.config images", () => {
-    it("allows exactly the same remote images the component optimizes", () => {
-        expect(nextConfig.images?.remotePatterns).toEqual(remoteImagePatterns);
+    // Read as text, not imported: App Hosting replaces next.config.ts during its build, and importing it
+    // breaks the build's type check (see nextConfigImports.test.ts).
+    it("allows exactly the same remote images the component optimizes, by using the shared list", () => {
+        const config = readFileSync(resolve(__dirname, "../../../next.config.ts"), "utf8");
+        expect(config).toContain('import { remoteImagePatterns } from "./src/lib/images/imageSources"');
+        expect(config).toMatch(/images:\s*\{\s*remotePatterns:\s*remoteImagePatterns\s*\}/);
     });
 
     it("never allows a whole shared host", () => {
