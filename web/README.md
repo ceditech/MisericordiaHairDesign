@@ -67,15 +67,22 @@ The browser sends only a booking draft id and a choice (deposit or full). The se
 
 ## Deploying
 
-Do not deploy rules or the app without a dry run on the dev project first.
+The app runs on **one** Firebase project, `misericordiahairdesign`. `.firebaserc` maps both `default` and `prod` to it, so there is no separate staging project: treat anything deployed as production, and test with the emulators and CI first.
+
+Rules and indexes (prefer this over a bare `firebase deploy`, which would also apply the sign-in settings in `firebase.json`):
 
 ```bash
-npm run firebase:deploy:dev    # rules and indexes to the default (dev) project
-npm run firebase:deploy:prod   # rules and indexes to production
+npx firebase-tools deploy --only "firestore:rules,firestore:indexes,storage" --project misericordiahairdesign
 ```
 
-The app itself deploys through Firebase App Hosting from the connected branch, using `apphosting.yaml`. Operational procedures (rotating secrets, replaying a webhook, restoring rules, scheduling reminders) are in [`docs/runbook.md`](docs/runbook.md).
+`npm run test:rules` must pass first. It runs in CI (`rules` job); the Firestore emulator does not start on every machine.
+
+The app itself deploys through **Firebase App Hosting**: backend `misericordia-web` (us-central1, root directory `web`), from its live branch, using `apphosting.yaml`. Things that have already caused a failed rollout:
+- A secret bound in `apphosting.yaml` that does not exist in Secret Manager fails the rollout.
+- App Hosting replaces `next.config.ts` while it builds, so no file may import it (a test checks this), and it turns image resizing off unless `images.unoptimized: false` is set (it is; a test checks this).
+
+Operational procedures (first deploy, custom domain, rotating secrets, replaying a webhook, restoring rules, scheduling reminders, going live with payments) are in [`docs/runbook.md`](docs/runbook.md). Where the project stands and what is left: [`../claudehandoff.md`](../claudehandoff.md) and the progress tracker at the end of [`../AUDIT-NOV-16-2026.md`](../AUDIT-NOV-16-2026.md).
 
 ## Known gaps
 
-See the audit for the full list. Notable: `.firebaserc` is empty so the `default`/`prod` project aliases are not defined in the repo (the owner must confirm which Firebase project is dev and which is prod); some email and calendar code still has a hardcoded domain fallback.
+See the audit for the full list. Open now: the eight production secrets are not created yet; the release into `main` and the switch of the App Hosting live branch to `main`; the custom domain certificate and `www`; going live with payments; a staging project; the legacy owner dashboard (Phase 7.4) is awaiting an owner decision.
