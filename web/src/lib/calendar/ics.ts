@@ -37,7 +37,7 @@ export function buildIcs({ title, description, location, startISO, durationMins 
         `SUMMARY:${escape(title)}`,
         `DESCRIPTION:${escape(description)}`,
         `LOCATION:${escape(location)}`,
-        `UID:${stamp}-${Math.random().toString(36).substring(2)}@dedesbraids.com`,
+        `UID:${stamp}-${Math.random().toString(36).substring(2)}@misericordiahairdesign.firebaseapp.com`,
         'STATUS:CONFIRMED',
         'SEQUENCE:0',
         'BEGIN:VALARM',

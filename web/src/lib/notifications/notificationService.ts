@@ -1,4 +1,5 @@
 import { ConfirmedBooking } from "@/src/lib/bookingDraft";
+import { CONTACT_EMAIL } from "@/src/content/legal";
 
 /**
  * Mock Notification Service
@@ -7,7 +8,7 @@ import { ConfirmedBooking } from "@/src/lib/bookingDraft";
 export async function sendBookingConfirmation(booking: ConfirmedBooking): Promise<{ ok: true }> {
     console.log("[NotificationService] Simulating sending confirmation emails...", {
         to: booking.clientEmail,
-        cc: "dedesbraids@example.com (Provider)"
+        cc: `${CONTACT_EMAIL} (Provider)`
     });
 
     // Simulate network delay

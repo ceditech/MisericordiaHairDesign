@@ -1,7 +1,13 @@
 const fs = require('fs');
 const path = require('path');
 
-const keyPath = path.resolve(__dirname, '../../keys/dedesbraids-site-firebase-adminsdk-fbsvc-8e98adc61a.json');
+// Usage: node scripts/gen-env-key.js <path to the service account key file, kept outside the repo>
+const keyArg = process.argv[2];
+if (!keyArg) {
+    console.error('Usage: node scripts/gen-env-key.js <path to the service account key .json>');
+    process.exit(1);
+}
+const keyPath = path.resolve(process.cwd(), keyArg);
 const key = JSON.parse(fs.readFileSync(keyPath, 'utf8'));
 
 // Firebase Admin expects newlines in the private key.
