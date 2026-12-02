@@ -62,7 +62,14 @@ describe("next.config images", () => {
     it("allows exactly the same remote images the component optimizes, by using the shared list", () => {
         const config = readFileSync(resolve(__dirname, "../../../next.config.ts"), "utf8");
         expect(config).toContain('import { remoteImagePatterns } from "./src/lib/images/imageSources"');
-        expect(config).toMatch(/images:\s*\{\s*remotePatterns:\s*remoteImagePatterns\s*\}/);
+        expect(config).toMatch(/remotePatterns:\s*remoteImagePatterns\b/);
+    });
+
+    // Firebase App Hosting's build turns image resizing OFF (images.unoptimized = true) unless the config sets
+    // `unoptimized` itself. Without this the resizer address returns 404 and pictures load at full size.
+    it("turns image resizing on explicitly, so App Hosting does not switch it off", () => {
+        const config = readFileSync(resolve(__dirname, "../../../next.config.ts"), "utf8");
+        expect(config).toMatch(/images:\s*\{[^}]*\bunoptimized:\s*false\b/);
     });
 
     it("never allows a whole shared host", () => {
