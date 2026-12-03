@@ -1,9 +1,9 @@
 import { adminDb } from "../firebase/admin";
 import { STORE_PRODUCTS } from "../../data/products";
-import { BRAID_STYLES } from "../../../lib/styles";
+import { BRAID_STYLES, type BraidStyle } from "@/src/lib/styles";
 import { DEFAULT_ADDONS } from "../../constants/braidPresets";
 import { MIGRATED_BLOG_POSTS } from "../../../data/seeding/blogPosts";
-import { subMonths, startOfMonth, endOfMonth, eachMonthOfInterval, format, addDays, isWeekend } from "date-fns";
+import { subMonths, endOfMonth, eachMonthOfInterval, format, isWeekend } from "date-fns";
 
 /**
  * Seed data for the Owner Dashboard charts and stats.
@@ -19,7 +19,7 @@ export async function seedDashboardData() {
         const styleRef = adminDb.collection("styles").doc(style.id);
         
         // Parse price string like "$200 and up" to numeric cents
-        const numericPrice = parseInt(style.price.replace(/[^0-9]/g, '')) || 0;
+        const numericPrice = parseInt(String(style.price).replace(/[^0-9]/g, '')) || 0;
         const priceCents = numericPrice * 100;
 
         // Parse duration like "4-6 hours" to minutes
@@ -51,7 +51,7 @@ export async function seedDashboardData() {
 
     // 2. Get styles for bookings
     const stylesSnap = await adminDb.collection("styles").get();
-    const styles = stylesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as any));
+    const styles = stylesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }) as BraidStyle);
 
     // 2. Ensure products are in Firestore
     console.log("Seeding products...");
@@ -96,7 +96,6 @@ export async function seedDashboardData() {
     let orderCount = 0;
 
     for (const month of months) {
-        const monthStart = startOfMonth(month);
         const monthEnd = endOfMonth(month);
         const daysInMonth = monthEnd.getDate();
 

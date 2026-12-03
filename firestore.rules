@@ -7,16 +7,31 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Owner accounts by email. The email must be verified: Firebase lets anyone sign up with an address they
+    // do not own, so an unverified match must never grant access. (Old and test addresses were removed for
+    // this reason.) Anyone else with staff access gets it from the role on their users/{uid} document.
+    function isOwnerEmail() {
+      return request.auth.token.email_verified == true &&
+        request.auth.token.email in ['mariefleurekpe@gmail.com', 'sales@edxstore.com'];
+    }
+
     function isOwner() {
       return isAuthenticated() && 
-        (request.auth.token.email in ['info@dedesbraids.com', 'e.noom@test.com', 'sales@edxstore.com', 'dedeadmin@example.com'] ||
+        (isOwnerEmail() ||
          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['owner', 'admin', 'assistant']);
     }
 
-    // User profiles
+    // User profiles.
+    // - A user may read only their own profile (staff read all via the owner catch-all below).
+    // - A user may create their own profile only as a client (or without a role).
+    // - A user may update their own profile but may never add, change or remove `role`.
+    //   Roles are assigned by staff (catch-all) or the Admin SDK (server routes).
     match /users/{userId} {
-      allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && request.auth.uid == userId;
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      allow create: if isAuthenticated() && request.auth.uid == userId
+        && (!('role' in request.resource.data) || request.resource.data.role == 'client');
+      allow update: if isAuthenticated() && request.auth.uid == userId
+        && request.resource.data.get('role', null) == resource.data.get('role', null);
     }
     
     // Catch-All for Owner Management
@@ -31,8 +46,16 @@ service cloud.firestore {
     match /braidPresets/{presetId} { allow read: if true; }
     match /braidAddons/{addonId} { allow read: if true; }
     match /codes/{codeId} { allow read: if true; }
-    match /reviews/{reviewId} { allow read: if true; allow create: if isAuthenticated(); }
-    match /bookingDrafts/{draftId} { allow read, write: if true; }
+    // Reviews are shown publicly and managed by staff only (no client review form exists yet).
+    // If customers get a review form later, add a create rule with schema and ownership checks.
+    match /reviews/{reviewId} { allow read: if true; }
+    // Guest checkout writes the draft before payment (the server reads it with the Admin SDK).
+    // Clients may create/update a draft but never read, list or delete one (it holds PII),
+    // and a draft may never contain a password. Staff read/delete via the owner catch-all.
+    match /bookingDrafts/{draftId} {
+      allow create: if !('password' in request.resource.data);
+      allow update: if !('password' in request.resource.data);
+    }
     
     // Nested Default (for safety on subcollections)
     match /{document=**} {

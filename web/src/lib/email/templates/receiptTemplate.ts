@@ -1,5 +1,26 @@
+import { getAppUrl } from "@/src/lib/config/appUrl";
+import { CONTACT_EMAIL, CONTACT_PHONE } from "@/src/content/legal";
+
+/** The booking-draft fields shown in the receipt email. */
+export interface ReceiptDraft {
+    clientName?: string;
+    clientEmail?: string;
+    clientPhone?: string;
+    date?: string;
+    time?: string;
+    styleName?: string;
+    sizeName?: string;
+    lengthName?: string;
+    duration?: string;
+    washingAddon?: boolean;
+    takeDownAddon?: boolean;
+    notes?: string;
+    photoUrl?: string;
+    paymentChoice?: string;
+}
+
 export function generateElegantReceiptEmail(
-    draft: any,
+    draft: ReceiptDraft,
     bookingId: string,
     role: "client" | "owner",
     amountPaidFormatted: string,
@@ -136,11 +157,11 @@ export function generateElegantReceiptEmail(
             ${!isOwner ? `
             <div style="text-align: center; margin-top: 40px;">
                 <p style="font-size: 14px; color: #64748b; margin-bottom: 20px;">Need to make changes to your appointment?</p>
-                <a href="https://misericordiahairdesign.com/contact" class="button" style="color: white;">Contact Us</a>
+                <a href="${getAppUrl()}/contact" class="button" style="color: white;">Contact Us</a>
             </div>
             ` : `
             <div style="text-align: center; margin-top: 40px;">
-                <a href="https://misericordiahairdesign.com/owner/dashboard" class="button" style="color: white;">View in Dashboard</a>
+                <a href="${getAppUrl()}/owner" class="button" style="color: white;">View in Dashboard</a>
             </div>
             `}
         </div>
@@ -148,7 +169,7 @@ export function generateElegantReceiptEmail(
         <div class="footer">
             <p style="margin: 0 0 10px 0; color: #0f172a;"><strong>Misericordia Hair Design</strong></p>
             <p style="margin: 0; line-height: 1.5;">1931 Market Center Blvd, Dallas, TX 75207<br>Gate Code 823 near Stair Six or 7</p>
-            <p style="margin: 10px 0 0 0;">Phone: 945-275-4778 • Email: <a href="mailto:mariefleurekpe@gmail.com" style="color: #94a3b8; text-decoration: none;">mariefleurekpe@gmail.com</a></p>
+            <p style="margin: 10px 0 0 0;">Phone: ${CONTACT_PHONE} • Email: <a href="mailto:${CONTACT_EMAIL}" style="color: #94a3b8; text-decoration: none;">${CONTACT_EMAIL}</a></p>
             <div style="margin-top: 16px; display: inline-block;">
                 <a href="https://www.facebook.com/profile.php?id=61585347691705" target="_blank" style="text-decoration: none; display: inline-block; margin: 0 8px;">
                     <img src="https://img.icons8.com/ios-filled/50/a319c5/facebook-new.png" width="24" height="24" alt="Facebook" style="vertical-align: middle; border: none; display: block;">

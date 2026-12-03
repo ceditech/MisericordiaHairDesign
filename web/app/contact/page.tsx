@@ -1,12 +1,13 @@
 "use client";
 
-import { DEPOSIT_POLICY, CANCELLATION_POLICY, CONTACT_EMAIL, CONTACT_PHONE, FULL_ADDRESS } from "@/src/content/legal";
+import { errorMessage } from "@/src/lib/errors";
+import { DEPOSIT_POLICY, CANCELLATION_POLICY, CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_TEL, FULL_ADDRESS } from "@/src/content/legal";
 
 import { useState, useRef, useEffect } from "react";
 import dynamic from "next/dynamic";
-import { BRAID_STYLES } from "@/lib/styles";
-import { Facebook, Instagram } from "lucide-react";
+import { BRAID_STYLES } from "@/src/lib/styles";
 import { Button, Input, Textarea, Card, Badge, useToast, Tooltip } from "@/components/ui";
+import { AppImage } from "@/components/ui/AppImage";
 
 // Dynamically import BraidsMap component to avoid SSR issues with Leaflet
 const BraidsMap = dynamic(() => import("@/components/BraidsMap"), {
@@ -142,9 +143,9 @@ export default function ContactPage() {
             // Reset form
             setFormData({ name: "", email: "", service: "", message: "" });
             setAttachments([]);
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Contact form error:", error);
-            showToast(error.message || "Something went wrong. Please try again.", "error");
+            showToast(errorMessage(error, "Something went wrong. Please try again."), "error");
         } finally {
             setIsSubmitting(false);
         }
@@ -167,7 +168,7 @@ export default function ContactPage() {
 
                     <div className="space-y-6">
                         <a
-                            href="tel:+19452754778"
+                            href={CONTACT_PHONE_TEL}
                             className="flex items-center gap-6 p-4 rounded-2xl hover:bg-brand-primary/5 transition-colors group border border-transparent hover:border-brand-primary/10"
                         >
                             <div className="w-14 h-14 bg-brand-primary text-white rounded-2xl flex items-center justify-center shadow-lg shadow-brand-primary/20">
@@ -339,7 +340,7 @@ export default function ContactPage() {
                                 {attachments.map((att) => (
                                     <div key={att.id} className="relative w-23 h-20 group">
                                         {att.preview ? (
-                                            <img
+                                            <AppImage width={92} height={80} loading="eager"
                                                 src={att.preview}
                                                 className="w-full h-full object-cover rounded-xl border border-border"
                                                 alt="Preview"

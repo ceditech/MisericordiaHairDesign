@@ -1,16 +1,28 @@
+import { errorCode } from "@/src/lib/errors";
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/src/lib/firebase/admin";
 import { FieldValue } from "firebase-admin/firestore";
 import { EmailManager } from "@/src/lib/email/EmailManager";
+import { withAuth } from "@/src/lib/auth/withAuth";
+import { getAppUrl } from "@/src/lib/config/appUrl";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * POST /api/admin/add-assistant: super admin only (matches the dashboard UI).
+ * Always assigns the "assistant" role and never overwrites an owner/admin.
+ */
+export const POST = withAuth(["superAdmin"], async (req: NextRequest, auth) => {
     try {
         const { email, name, phone } = await req.json();
 
         if (!email || !name || !phone) {
             return NextResponse.json({ success: false, error: "Email, name, and phone are required." }, { status: 400 });
+        }
+        if (typeof email !== "string" || typeof name !== "string" || typeof phone !== "string" || !EMAIL_PATTERN.test(email)) {
+            return NextResponse.json({ success: false, error: "A valid email, name, and phone are required." }, { status: 400 });
         }
 
         let uid = "";
@@ -21,8 +33,8 @@ export async function POST(req: NextRequest) {
         try {
             const userRecord = await adminAuth.getUserByEmail(email);
             uid = userRecord.uid;
-        } catch (error: any) {
-            if (error.code === 'auth/user-not-found') {
+        } catch (error: unknown) {
+            if (errorCode(error) === 'auth/user-not-found') {
                 // User doesn't exist, create them
                 const newUser = await adminAuth.createUser({
                     email,
@@ -34,7 +46,7 @@ export async function POST(req: NextRequest) {
 
                 // Generate a password reset link for the new user to set their password
                 // continueUrl brings them back to login after setting their password
-                const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://misericordiahairdesign.com";
+                const appUrl = getAppUrl();
                 resetLink = await adminAuth.generatePasswordResetLink(email, {
                     url: `${appUrl}/login?email=${encodeURIComponent(email)}&welcome=true`,
                 });
@@ -45,6 +57,15 @@ export async function POST(req: NextRequest) {
 
         // 2. Update Firestore user document
         const userRef = adminDb.collection("users").doc(uid);
+        const existingSnap = await userRef.get();
+        const existingRole = existingSnap.exists ? existingSnap.data()?.role : null;
+        if (existingRole === "owner" || existingRole === "admin") {
+            return NextResponse.json(
+                { success: false, error: "This user already has a higher role and cannot be changed to assistant." },
+                { status: 409 },
+            );
+        }
+        console.info(`[Add Assistant] ${email} (${uid}) added by ${auth.uid}`);
         await userRef.set({
             email,
             name,
@@ -59,7 +80,7 @@ export async function POST(req: NextRequest) {
         let emailError = null;
 
         try {
-            const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://misericordiahairdesign.com";
+            const appUrl = getAppUrl();
             const subject = "You've been added as an Admin!";
             
             let bodyHtml = `
@@ -94,9 +115,9 @@ export async function POST(req: NextRequest) {
                 bodyHtml,
             });
             emailSent = true;
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("[Add Assistant API] Email Error:", error);
-            emailError = error.message;
+            emailError = "Email could not be sent";
         }
 
         return NextResponse.json({ 
@@ -108,11 +129,11 @@ export async function POST(req: NextRequest) {
             }
         });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("[Add Assistant API] Error:", error);
         return NextResponse.json({ 
             success: false, 
-            error: error.message || "Failed to add assistant." 
+            error: "Failed to add assistant." 
         }, { status: 500 });
     }
-}
+});

@@ -1,20 +1,22 @@
 ﻿"use client";
 
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
-import { loadConfirmedBooking, ConfirmedBooking, clearDraft } from "@/lib/bookingDraft";
-import { BRAID_STYLES } from "@/lib/styles";
-import { buildIcs, downloadIcs } from "@/lib/calendar/ics";
-import { sendBookingConfirmation } from "@/lib/notifications/notificationService";
-import { buildClientConfirmationEmail, buildProviderConfirmationEmail } from "@/lib/notifications/emailTemplates";
+import { loadConfirmedBooking, ConfirmedBooking, clearDraft } from "@/src/lib/bookingDraft";
+import { BRAID_STYLES } from "@/src/lib/styles";
+import { buildIcs, downloadIcs } from "@/src/lib/calendar/ics";
+import { sendBookingConfirmation } from "@/src/lib/notifications/notificationService";
+import { buildClientConfirmationEmail, buildProviderConfirmationEmail } from "@/src/lib/notifications/emailTemplates";
 import { Modal, useToast, Button, Badge } from "@/components/ui";
-import { getDb } from "@/src/lib/firebase/client";
-import { getDoc, doc } from "firebase/firestore";
+import { capturePayPalBooking } from "@/src/lib/bookings/capturePayPalBooking";
 
 function SuccessPageInner() {
     const searchParams = useSearchParams();
     const draftId = searchParams.get("draftId");
+    const provider = searchParams.get("provider");
+    const paypalToken = searchParams.get("token");
+    const [captureError, setCaptureError] = useState<string | null>(null);
     const { showToast } = useToast();
     const [booking, setBooking] = useState<ConfirmedBooking | null>(null);
     const [loading, setLoading] = useState(true);
@@ -33,6 +35,16 @@ function SuccessPageInner() {
             if (localData && isMounted) {
                 setBooking(localData);
                 clearDraft();
+            }
+
+            // 1b. PayPal: the payment is captured (and the booking created) only here
+            if (draftId && provider === "paypal" && paypalToken) {
+                const captured = await capturePayPalBooking({ draftId, paypalToken });
+                if (!captured.ok && isMounted) {
+                    setCaptureError(captured.message);
+                    setLoading(false);
+                    return;
+                }
             }
 
             // 2. Then try secure API if we have a draftId
@@ -76,7 +88,19 @@ function SuccessPageInner() {
 
         fetchBooking();
         return () => { isMounted = false; };
-    }, [draftId, showToast]);
+    }, [draftId, provider, paypalToken, showToast]);
+
+    if (captureError && !booking) {
+        return (
+            <main className="min-h-[80vh] flex flex-col items-center justify-center px-6 py-20">
+                <h1 className="text-2xl font-bold mb-4 text-slate-900 dark:text-white">Payment not completed</h1>
+                <p className="text-slate-500 text-center max-w-sm mb-8">{captureError}</p>
+                <Link href="/checkout">
+                    <Button>Back to Checkout</Button>
+                </Link>
+            </main>
+        );
+    }
 
     if (loading && !booking) {
         return (

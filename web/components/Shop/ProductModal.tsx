@@ -1,11 +1,11 @@
 ﻿"use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Product } from "@/src/data/products";
 import { useCart } from "@/src/lib/shop/cartStore";
-import { Button, Input, Badge, useToast } from "@/components/ui";
+import { Button, Badge, useToast } from "@/components/ui";
+import { AppImage } from "@/components/ui/AppImage";
 import { X, ShoppingCart, Zap, Star, ShieldCheck } from "lucide-react";
-import Image from "next/image";
 
 interface ProductModalProps {
     product: Product | null;
@@ -20,7 +20,10 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
     const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
     const [mainImage, setMainImage] = useState<string>("");
 
-    useEffect(() => {
+    // Reset the form whenever a different product is shown
+    const [shownProduct, setShownProduct] = useState<Product | null>(null);
+    if (product !== shownProduct) {
+        setShownProduct(product);
         if (product) {
             setMainImage(product.images[0]);
             setQuantity(1);
@@ -32,7 +35,7 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
             });
             setSelectedOptions(defaults);
         }
-    }, [product]);
+    }
 
     if (!product || !isOpen) return null;
 
@@ -69,10 +72,12 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
                     {/* Image Area */}
                     <div className="p-8 lg:p-12 bg-slate-50 dark:bg-slate-950/40">
                         <div className="relative aspect-square rounded-3xl overflow-hidden bg-white dark:bg-slate-900 shadow-xl border border-slate-100 dark:border-slate-800">
-                            <img
+                            <AppImage
                                 src={mainImage}
                                 alt={product.name}
-                                className="w-full h-full object-cover"
+                                fill
+                                sizes="(min-width: 1024px) 420px, 100vw"
+                                className="object-cover"
                             />
                         </div>
                         {product.images.length > 1 && (
@@ -84,7 +89,7 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
                                         className={`relative w-24 aspect-square rounded-xl overflow-hidden border-2 transition-all ${mainImage === img ? 'border-[#9F2D5C]' : 'border-transparent opacity-60 hover:opacity-100'
                                             }`}
                                     >
-                                        <img src={img} alt="" className="w-full h-full object-cover" />
+                                        <AppImage src={img} alt="" fill sizes="96px" className="object-cover" />
                                     </button>
                                 ))}
                             </div>

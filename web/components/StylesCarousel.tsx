@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { BRAID_STYLES, BraidStyle } from "@/lib/styles";
+import { BRAID_STYLES, BraidStyle } from "@/src/lib/styles";
 import { subscribeToStyles } from "@/src/lib/firebase/ownerService";
+import { AppImage } from "@/components/ui/AppImage";
 
 export default function StylesCarousel() {
     const [styles, setStyles] = useState<BraidStyle[]>([]);
@@ -46,10 +47,12 @@ export default function StylesCarousel() {
                             className="group flex-shrink-0 w-[85vw] sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-21px)] snap-start bg-surface rounded-3xl overflow-hidden shadow-sm border border-border/50 transition-all duration-300 hover:shadow-2xl hover:shadow-brand-primary/10 hover:-translate-y-2"
                         >
                             <div className="relative overflow-hidden aspect-[4/5]">
-                                <img
+                                <AppImage
                                     src={style.image}
                                     alt={style.name}
-                                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                                    fill
+                                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 85vw"
+                                    className="object-cover transition-transform duration-700 group-hover:scale-110"
                                 />
                                 {style.popular && (
                                     <div className="absolute top-4 left-4">

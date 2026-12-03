@@ -1,27 +1,29 @@
 ﻿"use client";
 
+import { errorMessage, isAbortError } from "@/src/lib/errors";
 import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCart } from "@/src/lib/shop/cartStore";
 import { useAuth } from "@/src/providers/AuthProvider";
-import { signUpUser } from "@/src/lib/firebase/auth";
 import { getDb } from "@/src/lib/firebase/client";
-import { setDoc, doc, serverTimestamp } from "firebase/firestore";
-import type { PaymentProvider, PaymentStatus } from "@/lib/payments/types";
+import { doc, getDoc } from "firebase/firestore";
+import { authFetch } from "@/src/lib/http/authFetch";
+import { SHOP_SHIPPING_FLAT_CENTS, computeShopTotals } from "@/src/lib/shop/orderPricing";
+import type { PaymentProvider, PaymentStatus } from "@/src/lib/payments/types";
 import { Button, Input, Card, Badge, useToast } from "@/components/ui";
-import { ChevronRight, ShieldCheck, ArrowLeft, ShoppingBag, Info, Truck, Tag } from "lucide-react";
+import { ShieldCheck, ArrowLeft, Info, Tag } from "lucide-react";
 import StripeCheckout from "@/components/StripeCheckout";
-import { formatUSPhone, isValidUSPhone } from "@/lib/utils";
+import { formatUSPhone, isValidUSPhone } from "@/src/lib/utils";
+import { AppImage } from "@/components/ui/AppImage";
 
 // --- Helpers ---
-const SHIPPING_FLAT_RATE_CENTS = 1500;
 function formatCents(cents: number) {
     return `$${(cents / 100).toFixed(2)}`;
 }
 
 function ShopCheckoutInner() {
-    const { cart, cartTotal, cartCount, clearCart } = useCart();
+    const { cart, cartTotal, cartCount } = useCart();
     const { user, profile } = useAuth();
     const router = useRouter();
 
@@ -45,25 +47,35 @@ function ShopCheckoutInner() {
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [promoCode, setPromoCode] = useState("");
     const [appliedCode, setAppliedCode] = useState<string | null>(null);
+    const [discountPercent, setDiscountPercent] = useState(0);
 
-    // Promo Code logic
-    let discountCents = 0;
-    if (appliedCode) {
-        discountCents = Math.round(cartTotal * 0.10);
-    }
-    
-    const discountedCartTotal = cartTotal - discountCents;
-    const taxCents = Math.round(discountedCartTotal * 0.0825);
-    const shippingCostCents = fulfillmentType === 'shipping' ? SHIPPING_FLAT_RATE_CENTS : 0;
-    const finalTotalCents = discountedCartTotal + taxCents + shippingCostCents;
+    // Totals use the same rules as the server (src/lib/shop/orderPricing.ts); the server
+    // re-prices the order from the catalog when it is created and is the source of truth.
+    const { discountCents, taxCents, shippingCents: shippingCostCents, totalCents: finalTotalCents } = computeShopTotals(
+        cartTotal,
+        appliedCode ? discountPercent : 0,
+        fulfillmentType,
+    );
 
-    const handleApplyPromo = () => {
+    // A promo code must exist and be active in the `codes` collection (affiliate codes are stored there).
+    const handleApplyPromo = async () => {
         const code = promoCode.trim().toUpperCase();
-        if (code === "AFFILIATE10" || code.startsWith("DB-AFF-")) {
-            setAppliedCode(code);
-            showToast?.(`${code} applied! 10% discount added.`, "success");
-        } else if (code) {
-            setErrorMsg("Invalid promotional code.");
+        if (!code) return;
+        try {
+            const snap = await getDoc(doc(getDb(), "codes", code));
+            const data = snap.exists() ? snap.data() : null;
+            if (data && data.active === true) {
+                const percent = typeof data.discountPercent === "number" ? data.discountPercent : 10;
+                setAppliedCode(code);
+                setDiscountPercent(percent);
+                setErrorMsg(null);
+                showToast?.(`${code} applied! ${percent}% discount added.`, "success");
+            } else {
+                setErrorMsg("Invalid promotional code.");
+            }
+        } catch (err) {
+            console.error("[ShopCheckout] Promo lookup failed:", err);
+            setErrorMsg("Could not verify the promotional code. Please try again.");
         }
     };
 
@@ -74,7 +86,7 @@ function ShopCheckoutInner() {
     // Generate a stable shopOrderId on mount (once cart is populated)
     useEffect(() => {
         if (cartCount > 0) {
-            setShopOrderId(`shop_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+            setShopOrderId(`shop_${crypto.randomUUID()}`);
         }
     }, []);
 
@@ -82,9 +94,9 @@ function ShopCheckoutInner() {
     useEffect(() => {
         const safePush = async (url: string) => {
             try {
-                await (router.push(url) as any);
-            } catch (err: any) {
-                if (err.name !== 'AbortError') throw err;
+                await router.push(url);
+            } catch (err: unknown) {
+                if (!isAbortError(err)) throw err;
             }
         };
 
@@ -115,36 +127,46 @@ function ShopCheckoutInner() {
     }, [profile, user]);
 
 
-    // ── Persist shop order draft to Firestore before payment ─────────────────
+    // ── Create the order on the server before payment ────────────────────────
+    // The browser cannot write orders (and must not set prices). It sends product ids and
+    // quantities; the server prices the order from the catalog and returns the real totals.
     const persistShopOrderToFirestore = async (id: string): Promise<void> => {
-        const db = getDb();
-        await setDoc(doc(db, "shopOrders", id), {
-            shopOrderId: id,
-            userId: user?.uid ?? null,
-            items: cart.map(item => ({
-                productId: item.productId,
-                name: item.name,
-                quantity: item.quantity,
-                priceCents: item.priceCents,
-                selectedOptions: item.selectedOptions ?? null,
-            })),
-            customerName: checkoutData.name,
-            customerEmail: checkoutData.email,
-            customerPhone: checkoutData.phone,
-            fulfillmentType,
-            shipping: fulfillmentType === "shipping" ? {
-                address: checkoutData.address,
-                city: checkoutData.city,
-                state: checkoutData.state,
-                zipCode: checkoutData.zip,
-                shippingCostCents,
-            } : null,
-            taxCents,
-            totalCents: finalTotalCents,
-            status: "pending_payment",
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
+        const res = await authFetch("/api/shop/orders", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                orderId: id,
+                items: cart.map(item => ({
+                    productId: item.productId,
+                    quantity: item.quantity,
+                    selectedOptions: item.selectedOptions ?? null,
+                })),
+                fulfillmentType,
+                customer: {
+                    name: checkoutData.name,
+                    email: checkoutData.email,
+                    phone: checkoutData.phone,
+                },
+                shipping: fulfillmentType === "shipping" ? {
+                    address: checkoutData.address,
+                    city: checkoutData.city,
+                    state: checkoutData.state,
+                    zip: checkoutData.zip,
+                } : undefined,
+                promoCode: appliedCode ?? undefined,
+            }),
         });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+            throw new Error(data.error ?? "We could not create your order. Please try again.");
+        }
+        // The server price is final. If it differs from what the page showed (for example a price changed
+        // since the item was added to the cart), stop before payment and tell the customer.
+        if (data.totals?.totalCents !== finalTotalCents) {
+            throw new Error(
+                `The order total is now ${formatCents(data.totals?.totalCents ?? 0)} because prices changed. Please review your cart and try again.`,
+            );
+        }
     };
 
     // ── PayPal: redirect to PayPal approval page ──────────────────────────────
@@ -174,10 +196,10 @@ function ShopCheckoutInner() {
             const { approvalLink } = await res.json();
             if (!approvalLink) throw new Error("No PayPal approval link returned.");
             window.location.href = approvalLink;
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error("[ShopCheckout] PayPal initiation error:", err);
             setFlowStatus("failed");
-            setErrorMsg(err.message ?? "Failed to initialize PayPal. Please try again.");
+            setErrorMsg(errorMessage(err, "Failed to initialize PayPal. Please try again."));
         }
     };
 
@@ -295,7 +317,7 @@ function ShopCheckoutInner() {
                                             <p className="text-sm text-slate-500">Delivered to your door</p>
                                         </div>
                                     </div>
-                                    <Badge className="bg-[#9F2D5C]/10 text-[#9F2D5C] border-none font-bold">{formatCents(SHIPPING_FLAT_RATE_CENTS)}</Badge>
+                                    <Badge className="bg-[#9F2D5C]/10 text-[#9F2D5C] border-none font-bold">{formatCents(SHOP_SHIPPING_FLAT_CENTS)}</Badge>
                                 </div>
                             </button>
                         </div>
@@ -418,7 +440,7 @@ function ShopCheckoutInner() {
                                         </div>
                                         <p className="font-bold text-slate-900 dark:text-white uppercase tracking-widest text-xs">Credit / Debit Card</p>
                                     </div>
-                                    <img src="https://upload.wikimedia.org/wikipedia/commons/b/ba/Stripe_Logo%2C_revised_2016.svg" alt="Stripe" className="h-4 grayscale opacity-60" />
+                                    <AppImage src="https://upload.wikimedia.org/wikipedia/commons/b/ba/Stripe_Logo%2C_revised_2016.svg" alt="Stripe" width={38} height={16} className="h-4 w-auto grayscale opacity-60" />
                                 </div>
                                 <p className="text-xs text-slate-400 ml-10 mb-4">Secure credit card payment processed via Stripe.</p>
                             </button>
@@ -433,7 +455,7 @@ function ShopCheckoutInner() {
                                         </div>
                                         <p className="font-bold text-slate-900 dark:text-white uppercase tracking-widest text-xs">PayPal</p>
                                     </div>
-                                    <img src="https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg" alt="PayPal" className="h-4 grayscale opacity-60" />
+                                    <AppImage src="https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg" alt="PayPal" width={60} height={16} className="h-4 w-auto grayscale opacity-60" />
                                 </div>
                                 <p className="text-xs text-slate-400 ml-10 mb-4">Pay with your PayPal balance or linked accounts.</p>
                             </button>
@@ -561,7 +583,7 @@ function ShopCheckoutInner() {
                                             "Processing..."
                                         ) : (
                                             <>
-                                                Pay with <img src="/paypal-logo.svg" alt="PayPal" className="h-5 ml-1" />
+                                                Pay with <AppImage src="https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg" alt="PayPal" width={75} height={20} className="h-5 w-auto ml-1" />
                                             </>
                                         )}
                                     </Button>

@@ -1,15 +1,14 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { 
-    subscribeToBlogPosts, upsertBlogPost, deleteBlogPost, getBlogStats, uploadFile,
-    type BlogPost 
-} from "@/src/lib/firebase/ownerService";
+import { computeBlogStats, toDate } from "@/src/lib/owner/ownerStats";
+import { subscribeToBlogPosts, upsertBlogPost, deleteBlogPost, uploadFile, type BlogPost } from "@/src/lib/firebase/ownerService";
 import { 
     FileText, Plus, Trash2, Edit3, Save, X, Calendar, User, Eye, 
     MessageSquare, TrendingUp, Search, Filter, Image as ImageIcon,
     Upload
 } from "lucide-react";
+import { AppImage } from "@/components/ui/AppImage";
 
 export default function StitchBlog() {
     const [posts, setPosts] = useState<BlogPost[]>([]);
@@ -33,14 +32,7 @@ export default function StitchBlog() {
             setPosts(data);
             setLoading(false);
             
-            // Calculate stats locally or fetch from service
-            const s = data.reduce((acc: any, p: any) => ({
-                totalPosts: acc.totalPosts + 1,
-                totalViews: acc.totalViews + (p.views || 0),
-                draftCount: acc.draftCount + (p.status === "draft" ? 1 : 0),
-                publishedCount: acc.publishedCount + (p.status === "published" ? 1 : 0)
-            }), { totalPosts: 0, totalViews: 0, draftCount: 0, publishedCount: 0 });
-            setStats(s);
+            setStats(computeBlogStats(data));
         });
 
         return () => unsub();
@@ -102,7 +94,7 @@ export default function StitchBlog() {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                 <div>
                     <h1 className="text-4xl font-extrabold font-headline tracking-tight text-slate-900 dark:text-white">Blog Management</h1>
-                    <p className="text-slate-500 dark:text-slate-400 mt-1">Create and manage your shop's content, styling tips, and updates.</p>
+                    <p className="text-slate-500 dark:text-slate-400 mt-1">Create and manage your shop&apos;s content, styling tips, and updates.</p>
                 </div>
                 <button 
                     onClick={() => { setIsAdding(true); setFormData({ title: "", content: "", author: "Misericordia Team", status: "draft", category: "Styling Tips" }); }}
@@ -164,7 +156,7 @@ export default function StitchBlog() {
                     <div key={post.id} className="group bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col">
                         <div className="h-48 bg-slate-100 dark:bg-slate-800 relative overflow-hidden">
                             {post.imageUrl ? (
-                                <img src={post.imageUrl} alt={post.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                                <AppImage width={640} height={384} src={post.imageUrl} alt={post.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center text-slate-300">
                                     <ImageIcon size={48} />
@@ -189,7 +181,7 @@ export default function StitchBlog() {
                                 <div className="flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
                                     <span>{post.category || "General"}</span>
                                     <span>•</span>
-                                    <span>{post.createdAt?.toDate ? post.createdAt.toDate().toLocaleDateString() : new Date(post.createdAt as any).toLocaleDateString()}</span>
+                                    <span>{toDate(post.createdAt).toLocaleDateString()}</span>
                                 </div>
                                 <h3 className="text-xl font-black text-slate-900 dark:text-white line-clamp-2 group-hover:text-[#6b38d4] transition-colors">
                                     {post.title}
@@ -306,7 +298,7 @@ export default function StitchBlog() {
                                             <select 
                                                 className="w-full rounded-2xl py-3.5 px-5 bg-slate-50 dark:bg-slate-800 border-none text-sm font-bold focus:ring-2 focus:ring-[#6b38d4]"
                                                 value={formData.status}
-                                                onChange={(e) => setFormData(d => ({ ...d, status: e.target.value as any }))}
+                                                onChange={(e) => setFormData(d => ({ ...d, status: e.target.value as BlogPost["status"] }))}
                                             >
                                                 <option value="draft">Draft</option>
                                                 <option value="published">Published</option>
@@ -319,14 +311,14 @@ export default function StitchBlog() {
                                             <label className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-[2rem] cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all overflow-hidden group">
                                                 {imageFile ? (
                                                     <div className="w-full h-full relative">
-                                                        <img src={URL.createObjectURL(imageFile)} className="w-full h-full object-cover" />
+                                                        <AppImage width={640} height={160} loading="eager" src={URL.createObjectURL(imageFile)} alt="Featured image preview" className="w-full h-full object-cover" />
                                                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                                                             <p className="text-white font-bold text-xs">Change Image</p>
                                                         </div>
                                                     </div>
                                                 ) : formData.imageUrl ? (
                                                     <div className="w-full h-full relative">
-                                                        <img src={formData.imageUrl} className="w-full h-full object-cover" />
+                                                        <AppImage width={640} height={160} loading="eager" src={formData.imageUrl} alt="Featured image" className="w-full h-full object-cover" />
                                                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                                                             <p className="text-white font-bold text-xs">Change Image</p>
                                                         </div>
@@ -401,7 +393,7 @@ export default function StitchBlog() {
                     <div className="w-full max-w-3xl max-h-[85vh] bg-white dark:bg-slate-900 rounded-[3rem] shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-300">
                         <div className="h-72 bg-slate-200 relative">
                             {viewingPost.imageUrl ? (
-                                <img src={viewingPost.imageUrl} className="w-full h-full object-cover" />
+                                <AppImage width={768} height={288} src={viewingPost.imageUrl} alt={viewingPost.title} className="w-full h-full object-cover" />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-100 to-indigo-100 text-[#6b38d4]">
                                     <ImageIcon size={80} />
@@ -426,7 +418,7 @@ export default function StitchBlog() {
                                     <User size={16} className="text-[#6b38d4]" /> {viewingPost.author}
                                 </div>
                                 <div className="flex items-center gap-2 font-bold text-xs">
-                                    <Calendar size={16} className="text-[#6b38d4]" /> {viewingPost.createdAt?.toDate ? viewingPost.createdAt.toDate().toLocaleDateString(undefined, { dateStyle: 'long' }) : new Date(viewingPost.createdAt as any).toLocaleDateString()}
+                                    <Calendar size={16} className="text-[#6b38d4]" /> {toDate(viewingPost.createdAt).toLocaleDateString(undefined, { dateStyle: 'long' })}
                                 </div>
                                 <div className="flex items-center gap-2 font-bold text-xs">
                                     <Eye size={16} className="text-[#6b38d4]" /> {viewingPost.views || 0} views

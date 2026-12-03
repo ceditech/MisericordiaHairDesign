@@ -1,8 +1,8 @@
 import Link from "next/link";
-import Image from "next/image";
 import Reviews from "@/components/Reviews";
 import StylesCarousel from "@/components/StylesCarousel";
 import HeroCarousel from "@/components/HeroCarousel";
+import { AppImage } from "@/components/ui/AppImage";
 
 export default function HomePage() {
   return (
@@ -40,17 +40,26 @@ export default function HomePage() {
               </div>
               <div className="mt-12 flex items-center justify-center lg:justify-start gap-6">
                 <div className="flex -space-x-3">
-                  <img
+                  <AppImage
+                    width={48}
+                    height={48}
+                    loading="eager"
                     className="w-12 h-12 rounded-full border-2 border-surface object-cover"
                     alt="Satisfied client portrait"
                     src="https://lh3.googleusercontent.com/aida-public/AB6AXuAb04Qk9XCBchHD3EpgkMfXFoq2Va-i2WOq2TsTeD5quInGv6SQJGBoJuwuQdHs5nNHtIdDZ5WV97p19g7zCGZcYcwwlMxEKsmNhhuhuoV3SN3I4UbUu_-lZsKQIkoW9w_s4iRqpR6YJTNqRnC0XfUt672BBykoh_LaYLdlia6oA8d7Sp6bWwkLujg9MkFLX-Q4GDBBwvHTy_ry0bEfCU2DTBGRvWaK8mRuP3_koDry7Tm53lfvx3IzAux0wkO3dPSaUilqcglbGA"
                   />
-                  <img
+                  <AppImage
+                    width={48}
+                    height={48}
+                    loading="eager"
                     className="w-12 h-12 rounded-full border-2 border-surface object-cover"
                     alt="Client with braided hair"
                     src="https://lh3.googleusercontent.com/aida-public/AB6AXuDOkcvO4o8XJawZRpRvpKE7cee3zCVOrz644ElUdBxzf6g5lFWssyiJxpxyX1oKgJTO7psDVb3NHNRJ00aNzQTPj21TJbtSGnZAxad2xsAhUt_KTgRG7AqAdu8ul01wVJs5OiLwyrvbd9S_eRvD7iH683gpQG9cN3A6Yo3a2Nw17pLH7XRuoqPsy9P-YglrOIw4A1iDFVenypxt3MSdMHp98Gw3lV0f6Aig4XKmTTHxrG14ZTyZ-EoU22srnDYrm8Cv-89zGPCIjQ"
                   />
-                  <img
+                  <AppImage
+                    width={48}
+                    height={48}
+                    loading="eager"
                     className="w-12 h-12 rounded-full border-2 border-surface object-cover"
                     alt="Professional stylist portrait"
                     src="https://lh3.googleusercontent.com/aida-public/AB6AXuBEgoQJPgXdINCxkIjeYF1hiLK3wdLYHfrjSzDaJmWKlCrW7FCE_PVimyPDSOaShobemWI_y2WkdOT1ovsQNnfyjewey2F_BbcygOsMTta_r_vMcMwImkFQND1B75KYUolv1swM8Yh-t3qjdCr_n-Zr_orFvIEoaF1QQTym3XpCgATlsxxXdiS7le7tzELGH3jbTPpTJjVavbsWN7oN2GrXc6RdnfOPX59xynA_kLZ1PGcdyhBxqdsRlXEFhCcWoGFOcM2h8iqdlQ"

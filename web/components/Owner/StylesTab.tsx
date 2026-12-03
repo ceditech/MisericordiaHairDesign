@@ -2,9 +2,10 @@
 
 import React, { useState, useEffect } from "react";
 import { subscribeToStyles, upsertStyle, deleteStyle } from "@/src/lib/firebase/ownerService";
-import { BraidStyle } from "@/lib/styles";
+import { BraidStyle } from "@/src/lib/styles";
 import { Button, Card, Input, Badge } from "@/components/ui";
-import { Plus, Edit2, Trash2, Scissors, Save, X, Search, Clock, DollarSign } from "lucide-react";
+import { Plus, Save, X, Search, Clock, DollarSign } from "lucide-react";
+import { AppImage } from "@/components/ui/AppImage";
 
 export default function StylesTab() {
     const [styles, setStyles] = useState<BraidStyle[]>([]);
@@ -87,7 +88,7 @@ export default function StylesTab() {
                     <Card key={style.id} className="p-6 bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 rounded-[2.5rem] hover:shadow-xl transition-all group overflow-hidden relative">
                         <div className="flex gap-6">
                             <div className="w-24 h-24 rounded-2xl overflow-hidden shrink-0 border border-slate-100 dark:border-slate-800">
-                                <img src={style.image} alt={style.name} className="w-full h-full object-cover" />
+                                <AppImage width={96} height={96} src={style.image} alt={style.name} className="w-full h-full object-cover" />
                             </div>
                             <div className="flex-1 space-y-2">
                                 <div className="flex items-center justify-between">

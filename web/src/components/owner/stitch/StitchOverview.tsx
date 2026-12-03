@@ -1,8 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { collection, onSnapshot, query, orderBy, Timestamp } from "firebase/firestore";
-import { getDb } from "@/src/lib/firebase/client";
 import { 
     TrendingUp, 
     Calendar, 
@@ -33,7 +31,7 @@ import {
     PieChart,
     Pie
 } from "recharts";
-import { format, subMonths, startOfMonth, endOfMonth, isWithinInterval } from "date-fns";
+import { format } from "date-fns";
 import { motion } from "framer-motion";
 import { 
     useAggregateSales, 
@@ -41,11 +39,38 @@ import {
     useTopPerformers, 
     useNewClientsCount,
     useConversionMetrics,
-    useAffiliateMetrics
+    useAffiliateMetrics,
+    subscribeToStyles,
+    subscribeToProducts,
+    exportToCSV
 } from "@/src/lib/firebase/ownerService";
+import { isTimestampLike } from "@/src/lib/owner/ownerStats";
 import { useAuth } from "@/src/hooks/useAuth";
+import { authFetch } from "@/src/lib/http/authFetch";
+import { AppImage } from "@/components/ui/AppImage";
 
 // --- Types ---
+
+/** The parts of a `styles` document the overview reads (older documents use `image` instead of `imageUrl`). */
+interface OverviewStyle {
+    name?: string;
+    price?: string | number;
+    imageUrl?: string;
+    image?: string;
+}
+
+/** The parts of a `products` document the overview reads. */
+interface OverviewProduct {
+    id: string;
+    name?: string;
+    category?: string;
+    price?: number;
+    priceCents?: number;
+    stock?: number;
+    isActive?: boolean;
+    imageUrl?: string;
+    image?: string;
+}
 
 interface DashboardStats {
     totalRevenue: number;
@@ -57,15 +82,18 @@ interface DashboardStats {
     shopRevenue: number;
 }
 
-interface ChartData {
-    month: string;
-    completed: number;
-    cancelled: number;
-}
-
 // --- Components ---
 
-function StatCard({ label, value, trend, icon, color, suffix }: any) {
+interface StatCardProps {
+    label: string;
+    value: React.ReactNode;
+    trend?: string;
+    icon: React.ReactNode;
+    color: string;
+    suffix?: string;
+}
+
+function StatCard({ label, value, trend, icon, color, suffix }: StatCardProps) {
     return (
         <div className="bg-white dark:bg-slate-900 p-6 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
             <div className="flex justify-between items-start mb-4">
@@ -89,12 +117,18 @@ function StatCard({ label, value, trend, icon, color, suffix }: any) {
     );
 }
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+interface TooltipEntry {
+    color?: string;
+    name?: string;
+    value?: number | string;
+}
+
+const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: TooltipEntry[]; label?: string }) => {
     if (active && payload && payload.length) {
         return (
             <div className="bg-white dark:bg-slate-900 p-4 border border-slate-100 dark:border-slate-800 shadow-xl rounded-2xl">
                 <p className="text-xs font-bold text-slate-400 mb-2">{label}</p>
-                {payload.map((entry: any, index: number) => (
+                {payload.map((entry, index) => (
                     <div key={index} className="flex items-center gap-2 mb-1 last:mb-0">
                         <div className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
                         <p className="text-sm font-bold text-slate-900 dark:text-white">
@@ -109,8 +143,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 export default function StitchOverview() {
-    const { user, profile } = useAuth();
-    const isSuperAdmin = user?.email === "sales@edxstore.com";
+    const { user, profile, isSuperAdmin } = useAuth();
     const [showSeedData, setShowSeedData] = useState(false);
     
     const { metrics, loading: salesLoading, bookings, orders } = useAggregateSales(showSeedData);
@@ -121,17 +154,15 @@ export default function StitchOverview() {
     const { metrics: affiliateMetrics, loading: affiliateLoading } = useAffiliateMetrics();
     const [seeding, setSeeding] = useState(false);
     const [sendingReminders, setSendingReminders] = useState(false);
-    const [exporting, setExporting] = useState(false);
     const [showExportMenu, setShowExportMenu] = useState(false);
     const [showDevMenu, setShowDevMenu] = useState(false);
 
-    const [styles, setStyles] = useState<any[]>([]);
-    const [products, setProducts] = useState<any[]>([]);
+    const [styles, setStyles] = useState<OverviewStyle[]>([]);
+    const [products, setProducts] = useState<OverviewProduct[]>([]);
 
     useEffect(() => {
-        const { subscribeToStyles, subscribeToProducts } = require("@/src/lib/firebase/ownerService");
-        const unsubStyles = subscribeToStyles((data: any) => setStyles(data));
-        const unsubProducts = subscribeToProducts((data: any) => setProducts(data));
+        const unsubStyles = subscribeToStyles<OverviewStyle>(setStyles);
+        const unsubProducts = subscribeToProducts<OverviewProduct>(setProducts);
         return () => {
             unsubStyles();
             unsubProducts();
@@ -199,7 +230,7 @@ export default function StitchOverview() {
     const runSeed = async () => {
         setSeeding(true);
         try {
-            const res = await fetch("/api/admin/seed");
+            const res = await authFetch("/api/admin/seed", { method: "POST" });
             const data = await res.json();
             if (data.success) {
                 alert("Success! Dashboard populated with historical data.");
@@ -216,7 +247,7 @@ export default function StitchOverview() {
     const runReminders = async () => {
         setSendingReminders(true);
         try {
-            const res = await fetch("/api/admin/reminders", { 
+            const res = await authFetch("/api/admin/reminders", { 
                 method: "POST",
                 headers: { "Content-Type": "application/json" }
             });
@@ -235,7 +266,6 @@ export default function StitchOverview() {
     };
 
     const handleExport = (type: 'bookings' | 'sales' | 'inventory') => {
-        const { exportToCSV } = require("@/src/lib/firebase/ownerService");
         if (type === 'bookings') {
             const data = bookings.map(b => ({
                 ID: b.id,
@@ -246,7 +276,7 @@ export default function StitchOverview() {
                 Date: b.date,
                 Time: b.time,
                 Status: b.status,
-                Price: ((b.priceCents || b.totalAmountCents || 0) / 100).toFixed(2),
+                Price: (Number(b.priceCents || b.totalAmountCents || 0) / 100).toFixed(2),
                 Deposit: ((b.pricing?.depositPaidCents || b.depositCents || 0) / 100).toFixed(2)
             }));
             exportToCSV(data, "Bookings_Report");
@@ -256,8 +286,8 @@ export default function StitchOverview() {
                 Client: o.clientName || o.customerName || "Unknown",
                 Email: o.clientEmail || o.customerEmail || "Unknown",
                 Status: o.status,
-                Total: ((o.totalAmountCents || (o.totalAmount * 100) || 0) / 100).toFixed(2),
-                Date: o.createdAt?.toDate ? format(o.createdAt.toDate(), 'yyyy-MM-dd HH:mm') : "N/A"
+                Total: ((o.totalAmountCents || ((o.totalAmount ?? 0) * 100) || 0) / 100).toFixed(2),
+                Date: isTimestampLike(o.createdAt) ? format(o.createdAt.toDate(), 'yyyy-MM-dd HH:mm') : "N/A"
             }));
             exportToCSV(data, "Shop_Sales_Report");
         } else if (type === 'inventory') {
@@ -292,7 +322,7 @@ export default function StitchOverview() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div>
                     <h1 className="text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-none mb-2">Dashboard Overview</h1>
-                    <p className="text-slate-500 font-medium">Welcome back, <span className="font-bold text-slate-900 dark:text-white">{profile?.name || user?.displayName || user?.email?.split('@')[0] || "Admin"}</span>. Here's what's happening at the studio.</p>
+                    <p className="text-slate-500 font-medium">Welcome back, <span className="font-bold text-slate-900 dark:text-white">{profile?.name || user?.displayName || user?.email?.split('@')[0] || "Admin"}</span>. Here&apos;s what&apos;s happening at the studio.</p>
                 </div>
                 <div className="flex items-center gap-3 relative">
                     {isSuperAdmin && (
@@ -533,7 +563,7 @@ export default function StitchOverview() {
                         ) : displayTopServices.map((service, idx) => (
                             <div key={idx} className="flex items-center gap-4 group cursor-pointer">
                                 <div className="w-14 h-14 rounded-2xl bg-slate-100 overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
-                                    {service.img ? <img src={service.img} alt={service.name} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center bg-purple-50 text-purple-400"><Scissors size={20} /></div>}
+                                    {service.img ? <AppImage width={56} height={56} src={service.img} alt={service.name} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center bg-purple-50 text-purple-400"><Scissors size={20} /></div>}
                                 </div>
                                 <div className="flex-1">
                                     <h4 className="text-sm font-bold text-slate-900 dark:text-white line-clamp-1 group-hover:text-brand-primary transition-colors">{service.name}</h4>
@@ -563,7 +593,7 @@ export default function StitchOverview() {
                         ) : displayTopProducts.map((product, idx) => (
                             <div key={idx} className="flex items-center gap-4 group cursor-pointer">
                                 <div className="w-14 h-14 rounded-2xl bg-slate-100 overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
-                                    {product.img ? <img src={product.img} alt={product.name} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center bg-pink-50 text-pink-400"><ShoppingBag size={20} /></div>}
+                                    {product.img ? <AppImage width={56} height={56} src={product.img} alt={product.name} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center bg-pink-50 text-pink-400"><ShoppingBag size={20} /></div>}
                                 </div>
                                 <div className="flex-1">
                                     <h4 className="text-sm font-bold text-slate-900 dark:text-white line-clamp-1 group-hover:text-brand-secondary transition-colors">{product.name}</h4>
@@ -662,7 +692,7 @@ export default function StitchOverview() {
     );
 }
 
-function ActionButton({ icon, label, color, onClick }: any) {
+function ActionButton({ icon, label, color, onClick }: { icon: React.ReactNode; label: string; color: string; onClick: () => void }) {
     return (
         <button 
             onClick={onClick}

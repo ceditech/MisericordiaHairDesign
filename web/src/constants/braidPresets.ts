@@ -2,6 +2,8 @@
 
 export interface SizePreset {
     id: string;
+    /** Set on documents stored in Firestore `presets`; absent on the built-in defaults. */
+    type?: "size";
     label: string;
     description: string;
     priceGuidance: string;
@@ -10,6 +12,8 @@ export interface SizePreset {
 
 export interface LengthPreset {
     id: string;
+    /** Set on documents stored in Firestore `presets`; absent on the built-in defaults. */
+    type?: "length";
     label: string;
     inches: string;
     priceAdjustment: number;
@@ -50,3 +54,6 @@ export const DEFAULT_ADDONS = [
     { id: "size-smallest-addon", name: "Add: Smallest Braid Size Upgrade", price: 60, deposit: 60 },
     { id: "beads-accessories", name: "Add: Beads / Accessories", price: 10, deposit: 10 },
 ];
+
+/** Firestore collection holding size/length presets: read by pricing and the storefront, written by the owner screen. */
+export const PRESETS_COLLECTION = "presets";

@@ -2,14 +2,23 @@
   "name": "web",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
+    "lint:gate": "eslint app components/book components/checkout src/lib src/providers src/hooks src/data src/constants scripts/upload-styles.ts components/StripeCheckout.tsx src/components/owner/stitch/StitchAdminManagement.tsx src/components/owner/stitch/StitchAffiliates.tsx src/components/owner/stitch/StitchAppointments.tsx src/components/owner/stitch/StitchBlog.tsx src/components/owner/stitch/StitchEmailSettings.tsx src/components/owner/stitch/StitchOverview.tsx src/components/owner/stitch/StitchProfileSettings.tsx src/components/owner/stitch/StitchSales.tsx src/components/owner/stitch/StitchStyles.tsx src/components/owner/stitch/StitchInventory.tsx",
     "firebase:emulators": "firebase emulators:start",
     "firebase:deploy:dev": "firebase deploy -P default",
-    "firebase:deploy:prod": "firebase deploy -P prod"
+    "firebase:deploy:prod": "firebase deploy -P prod",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:rules": "npx --yes firebase-tools emulators:exec --config ../firebase.json --project demo-misericordia-rules --only firestore,storage \"vitest run --config vitest.rules.config.ts\"",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@paypal/react-paypal-js": "^9.0.2",
@@ -20,7 +29,7 @@
     "date-fns": "^4.1.0",
     "date-fns-tz": "^3.2.0",
     "firebase": "^12.10.0",
-    "firebase-admin": "^10.3.0",
+    "firebase-admin": "^14.5.1",
     "framer-motion": "^12.38.0",
     "googleapis": "^171.4.0",
     "leaflet": "^1.9.4",
@@ -34,14 +43,20 @@
     "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "dotenv": "^17.3.1",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
+    "jsdom": "^29.1.1",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }

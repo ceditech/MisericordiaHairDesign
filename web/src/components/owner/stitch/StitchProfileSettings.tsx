@@ -4,9 +4,11 @@ import React, { useState, useEffect } from "react";
 import { User, Phone, Camera, Save, UserCheck } from "lucide-react";
 import { useAuth } from "@/src/providers/AuthProvider";
 import { updateMyProfile, uploadFile } from "@/src/lib/firebase/ownerService";
+import { errorMessage } from "@/src/lib/errors";
+import { AppImage } from "@/components/ui/AppImage";
 
 export default function StitchProfileSettings() {
-    const { user, profile } = useAuth();
+    const { user, profile, isSuperAdmin } = useAuth();
     const [formData, setFormData] = useState({
         name: "",
         phone: "",
@@ -40,9 +42,9 @@ export default function StitchProfileSettings() {
                 email: user.email || undefined
             });
             setMessage({ type: 'success', text: 'Profile updated successfully!' });
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error(err);
-            setMessage({ type: 'error', text: `Failed to update profile: ${err.message || 'Unknown error'}` });
+            setMessage({ type: 'error', text: `Failed to update profile: ${errorMessage(err, 'Unknown error')}` });
         } finally {
             setSaving(false);
         }
@@ -110,7 +112,7 @@ export default function StitchProfileSettings() {
                     <div className="relative group">
                         <div className="w-32 h-32 rounded-[2.5rem] bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 overflow-hidden border-4 border-white dark:border-slate-950 shadow-xl">
                             {profile?.imageUrl ? (
-                                <img src={profile.imageUrl} alt="Profile" className="w-full h-full object-cover" />
+                                <AppImage width={128} height={128} src={profile.imageUrl} alt="Profile" className="w-full h-full object-cover" />
                             ) : (
                                 <User size={48} />
                             )}
@@ -123,7 +125,7 @@ export default function StitchProfileSettings() {
                     <div className="text-center">
                         <p className="text-sm font-bold text-slate-900 dark:text-white">{user?.email}</p>
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 text-[10px] font-black uppercase tracking-widest mt-2">
-                            <UserCheck size={10} /> {profile?.role || (user?.email === "sales@edxstore.com" ? "Super Admin" : "User")}
+                            <UserCheck size={10} /> {profile?.role || (isSuperAdmin ? "Super Admin" : "User")}
                         </span>
                     </div>
                 </div>

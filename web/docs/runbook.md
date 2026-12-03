@@ -1,0 +1,100 @@
+# Runbook
+
+Operational procedures. Items marked **Owner to confirm** depend on setup that is not recorded in the repo. There is one Firebase project (`misericordiahairdesign`), so try risky steps in the emulators and CI first.
+
+## First deploy on the Firebase project
+
+The app runs on the Firebase project `misericordiahairdesign` (`.firebaserc` and `apphosting.yaml` agree; a test checks it). `misericordiahairdesign.com` is registered and connected to the backend as a custom domain; the app is also reachable at the address App Hosting gives the backend (`https://<backend>--misericordiahairdesign.<region>.hosted.app`). Do these once:
+
+1. **Billing**: App Hosting needs the Blaze (pay-as-you-go) plan on the project.
+2. **Secrets**: create all eight in this project, each starts at version 1 and `apphosting.yaml` pins `@1`. Use the test keys first:
+   `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `FIREBASE_SERVICE_ACCOUNT_KEY` (a service account key for this project), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (the OAuth client used by "Connect Gmail", created in this project), `CRON_SECRET`.
+   ```
+   npx firebase-tools apphosting:secrets:set NAME --project misericordiahairdesign
+   ```
+   A rollout fails if a pinned secret or version does not exist.
+3. **Backend**: Firebase console > App Hosting > create a backend, connect the GitHub repository, set the root directory to `web` and the live branch, then note its address.
+4. **Address**: nothing to change in the code. `DEFAULT_APP_URL` and `GOOGLE_REDIRECT_URI` already use `https://misericordiahairdesign.com`. Register the callback `https://misericordiahairdesign.com/api/admin/email/callback` as an authorized redirect URI on the Google OAuth client.
+   **Google OAuth for "Connect Gmail"**: enable the Gmail API; on the consent screen (Google Auth Platform) use External and set the publishing status to **In production** (in Testing, refresh tokens expire after 7 days and email silently stops); add the scopes `gmail.send` and `userinfo.email`; create a separate **Web application** client (do not reuse Firebase's auto-created one). Verification is not needed for the owner's single account; the owner sees an "unverified app" notice once.
+5. **Sign-in**: Authentication > Settings > Authorized domains: add the App Hosting address's host.
+6. **Rules**: deploy `firestore.rules` and `storage.rules` (see "Restore Firestore or Storage rules").
+
+## Connect the custom domain, and what happened on the first rollout
+
+1. **Rollout without secrets.** The eight secrets did not exist, and a rollout fails if a bound secret is missing, so the first rollout used the throwaway branch `deploy/first-rollout` (same code, secret bindings commented out). Never merge that branch. When the secrets exist, release to `main` and switch the backend's live branch to `main` (Settings > Deployment); then delete the throwaway branch.
+2. **Build failure 1:** a test imported `next.config`, which App Hosting replaces during its build (type check fails with "has no default export"). Fixed in #67; a test keeps it fixed.
+3. **Resizing off:** App Hosting's build sets `images.unoptimized = true` unless the config says otherwise, so `/_next/image` returned 404. `next.config.ts` now sets `unoptimized: false` (#68). Check after a rollout: `/_next/image?url=<one of our bucket images>&w=640&q=75` returns a small WebP.
+4. **Custom domain** (App Hosting > Settings > Domains > Add custom domain): add the records Firebase shows (an A record, a TXT `fah-claim=...` record and an `_acme-challenge_...` CNAME) in the DNS panel, and delete any A record pointing at `127.0.0.1` (a registrar placeholder).
+5. **The records only work if the domain's name servers point at the DNS that holds them.** Here the zone lives in the reseller's DNS panel, but a new domain starts on the registrar's parking name servers (they answer `127.0.0.1`). Copy the names from the panel's NS Records tab into the registrar's Manage Name Servers. Check from outside with DNS over HTTPS (for example `https://dns.google/resolve?name=<domain>&type=A`) and the registry record (`https://rdap.verisign.com/com/v1/domain/<domain>`); a local PC may need `ipconfig /flushdns`.
+6. After Firebase verifies the records the status shows "Minting certificate" (minutes to a few hours), then "Connected". Add `www.<domain>` as a second custom domain with "Redirect to an existing website" pointing at the main domain. Add both domains and the `hosted.app` address to Authentication > Settings > Authorized domains.
+
+## Rotate a secret
+
+Secrets (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYPAL_CLIENT_SECRET`, `GOOGLE_CLIENT_SECRET`, `FIREBASE_SERVICE_ACCOUNT_KEY`, `CRON_SECRET`) live in Google Secret Manager and are bound in `apphosting.yaml` as `NAME@version`.
+
+1. Create the new value at the provider (Stripe, PayPal, Google Cloud, Firebase).
+2. Add a new version in Secret Manager (`firebase apphosting:secrets:set NAME`, or the console).
+3. Point `apphosting.yaml` at the new version number (`NAME@2`, ...) and roll out the app.
+4. Confirm a payment or login works, then revoke the old value at the provider.
+
+A leaked service-account key: delete the key in Google Cloud IAM first, then do the steps above. Never keep key files in the repo; `node scripts/gen-env-key.js <path-to-key.json>` reads one from outside it and prints the `.env.local` line.
+
+## Replay a Stripe webhook
+
+The webhook (`/api/stripe/webhook`) verifies the signature and records each handled event id in `paymentEvents`, so a repeated event is ignored.
+
+1. Stripe dashboard > Developers > Webhooks > the endpoint > the event > **Resend**.
+2. If the booking or order already exists, the resend is ignored by design.
+3. If the first attempt failed, check the app logs for `[Stripe Webhook]`, fix the cause, then resend.
+4. Locally: `stripe listen --forward-to localhost:3000/api/stripe/webhook`, and put the printed signing secret in `STRIPE_WEBHOOK_SECRET`.
+
+## Restore Firestore or Storage rules
+
+The rules are in git (`firestore.rules`, `storage.rules`).
+
+1. `git log -- firestore.rules` and pick the last known-good commit.
+2. Check it out on a branch, run `npm run test:rules` from `web/`, and deploy to dev: `npm run firebase:deploy:dev`.
+3. Smoke-test sign-in, a booking draft, and an owner-dashboard save on dev, then `npm run firebase:deploy:prod`.
+
+`.firebaserc` maps `default` and `prod` to the one project `misericordiahairdesign`, so `firebase:deploy:dev` and `firebase:deploy:prod` hit the same project. There is no separate dev project.
+
+## Schedule appointment reminders
+
+`POST /api/admin/reminders` emails clients with a confirmed booking tomorrow and marks it `reminderSent`.
+
+1. Generate a long random value and store it as the secret `CRON_SECRET`. This must happen **before** the rollout that binds it in `apphosting.yaml`, or the rollout fails because the secret does not exist:
+
+   ```powershell
+   npx firebase-tools apphosting:secrets:set CRON_SECRET --project misericordiahairdesign
+   ```
+
+   Paste the value when asked, and allow the App Hosting backend to read it if it offers.
+2. Create a scheduler (Cloud Scheduler or any cron) that sends `POST https://<site>/api/admin/reminders` with the header `Authorization: Bearer <CRON_SECRET>` once a day.
+3. Without `CRON_SECRET`, only a super admin can trigger it (from the dashboard).
+
+**Owner to confirm** which scheduler is used today. "Tomorrow" is the salon's calendar day in `America/Chicago` (`src/lib/reminders/targetDate.ts`), whatever the server's time zone is.
+
+## Go live with payments
+
+`apphosting.yaml` is set to test money: `PAYPAL_MODE: "sandbox"`, and the Stripe and PayPal secrets are whatever versions are bound. Do this on the production backend only when you are ready to take real payments, and test each step with a small real payment you then refund.
+
+1. **Stripe**: in the Stripe dashboard switch to live mode and copy the live secret key (`sk_live_...`) and publishable key (`pk_live_...`). Create a **live** webhook endpoint for `https://<site>/api/stripe/webhook` and copy its signing secret.
+2. **PayPal**: in the PayPal developer dashboard create or open the **Live** app and copy its client ID and secret.
+3. Add new versions of the secrets `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` (`npx firebase-tools apphosting:secrets:set NAME --project misericordiahairdesign`).
+4. In `apphosting.yaml` bump those four `@version` numbers, set `PAYPAL_MODE` to `"live"` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` to the `pk_live_` key. A test fails if PayPal's mode and the Stripe key disagree.
+5. Roll out, then make one real booking with each provider and confirm the booking, the emails and the payment in each dashboard.
+
+To go back to test money, restore the previous versions and `"sandbox"`.
+
+## Clean up legacy draft passwords
+
+Older booking drafts may contain a `password` field. The rules now reject it for new drafts.
+
+```bash
+npx tsx scripts/scrub-draft-passwords.ts           # dry run: lists what would change
+npx tsx scripts/scrub-draft-passwords.ts --apply   # removes the fields
+```
+
+## Presets not showing owner edits
+
+Presets live in the `presets` collection. If `braidPresets` has documents, they were saved by an older version and are not used: copy any you still want into `presets` by hand, then ignore the old collection.

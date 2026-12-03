@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { subscribeToProducts, upsertProduct, deleteProduct, uploadFile } from "@/src/lib/firebase/ownerService";
 import { ShoppingBag, Plus, Trash2, Edit3, Save, X, Package, DollarSign, TrendingDown, Upload } from "lucide-react";
 import { Drawer } from "@/components/ui/Drawer";
+import { AppImage } from "@/components/ui/AppImage";
 
 type Product = {
     id: string;
@@ -20,6 +21,14 @@ type Product = {
     isActive?: boolean;
     stockStatus?: string;
 };
+
+const PRODUCT_FIELDS: { label: string; key: "name" | "description" | "category" | "price" | "stock"; type: string; placeholder: string }[] = [
+    { label: "Product Name *", key: "name", type: "text", placeholder: "e.g. Silk Bonnet" },
+    { label: "Description", key: "description", type: "text", placeholder: "Short description..." },
+    { label: "Category", key: "category", type: "text", placeholder: "e.g. Accessories" },
+    { label: "Price ($)", key: "price", type: "number", placeholder: "45" },
+    { label: "Stock Quantity", key: "stock", type: "number", placeholder: "20" },
+];
 
 export default function StitchInventory() {
     const [products, setProducts] = useState<Product[]>([]);
@@ -39,14 +48,6 @@ export default function StitchInventory() {
         });
         return () => unsub();
     }, []);
-
-    const saveEdit = async () => {
-        if (!editingId) return;
-        setSaving(true);
-        try { await upsertProduct({ ...editData, id: editingId } as any); setEditingId(null); }
-        catch (err) { console.error(err); }
-        finally { setSaving(false); }
-    };
 
     const handleDelete = async (id: string) => {
         if (!confirm("Delete this product?")) return;
@@ -68,7 +69,7 @@ export default function StitchInventory() {
                 priceCents: Math.round(newProd.price * 100), 
                 isActive: true,
                 imageUrl: imageUrl || undefined
-            } as any);
+            });
             setIsAdding(false);
             setNewProd({ name: "", description: "", price: 0, stock: 10, category: "" });
             setImageFile(null);
@@ -121,7 +122,7 @@ export default function StitchInventory() {
                         return (
                             <div key={product.id} onClick={() => !isEditing && setViewingProduct(product)} className={`bg-white dark:bg-slate-900 rounded-[2rem] border overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer ${isLowStock ? "border-amber-200 dark:border-amber-800" : "border-slate-100 dark:border-slate-800"}`}>
                                 <div className="h-40 bg-gradient-to-br from-[#e9ddff] to-[#ffd9e4] dark:from-slate-800 dark:to-slate-700 flex items-center justify-center relative">
-                                    {mainImage ? <img src={mainImage} alt={product.name} className="w-full h-full object-cover" /> : <ShoppingBag size={48} className="text-[#6b38d4]/30 dark:text-[#d0bcff]/30" />}
+                                    {mainImage ? <AppImage width={480} height={160} src={mainImage} alt={product.name ?? ""} className="w-full h-full object-cover" /> : <ShoppingBag size={48} className="text-[#6b38d4]/30 dark:text-[#d0bcff]/30" />}
                                     <div className="absolute top-3 right-3 flex gap-2">
                                         {isLowStock && <span className="px-2.5 py-1 text-[10px] font-bold uppercase rounded-full bg-amber-100 text-amber-700 flex items-center gap-1"><TrendingDown size={10} />Low</span>}
                                     </div>
@@ -172,13 +173,7 @@ export default function StitchInventory() {
                         <button onClick={() => { setIsAdding(false); setEditingId(null); setImageFile(null); }} className="text-slate-400 hover:text-slate-900 p-2 bg-slate-100 dark:bg-slate-800 rounded-full transition-colors"><X size={18} /></button>
                     </div>
 
-                    {[
-                        { label: "Product Name *", key: "name", type: "text", placeholder: "e.g. Silk Bonnet" },
-                        { label: "Description", key: "description", type: "text", placeholder: "Short description..." },
-                        { label: "Category", key: "category", type: "text", placeholder: "e.g. Accessories" },
-                        { label: "Price ($)", key: "price", type: "number", placeholder: "45" },
-                        { label: "Stock Quantity", key: "stock", type: "number", placeholder: "20" },
-                    ].map(f => (
+                    {PRODUCT_FIELDS.map(f => (
                         <div key={f.key} className="space-y-1.5">
                             <label className="text-xs font-bold uppercase tracking-widest text-slate-400">{f.label}</label>
                             {f.key === "description" ? (
@@ -186,7 +181,7 @@ export default function StitchInventory() {
                                     placeholder={f.placeholder}
                                     rows={3}
                                     className="w-full rounded-2xl py-3.5 px-5 bg-slate-50 dark:bg-slate-800 border-none focus:ring-2 focus:ring-[#6b38d4] text-slate-900 dark:text-white text-sm resize-none"
-                                    value={isAdding ? (newProd as any)[f.key] : (editData as any)[f.key] || ""}
+                                    value={isAdding ? newProd[f.key] : editData[f.key] || ""}
                                     onChange={e => {
                                         if (isAdding) setNewProd(s => ({ ...s, [f.key]: e.target.value }));
                                         else setEditData(d => ({ ...d, [f.key]: e.target.value }));
@@ -197,7 +192,7 @@ export default function StitchInventory() {
                                     type={f.type}
                                     placeholder={f.placeholder}
                                     className="w-full rounded-2xl py-3.5 px-5 bg-slate-50 dark:bg-slate-800 border-none focus:ring-2 focus:ring-[#6b38d4] text-slate-900 dark:text-white text-sm font-bold"
-                                    value={isAdding ? (newProd as any)[f.key] : (editData as any)[f.key] ?? ""}
+                                    value={isAdding ? newProd[f.key] : editData[f.key] ?? ""}
                                     onChange={e => {
                                         const val = f.type === "number" ? (parseFloat(e.target.value) || 0) : e.target.value;
                                         if (isAdding) {
@@ -242,7 +237,7 @@ export default function StitchInventory() {
                                     if (imageFile) {
                                         imageUrl = await uploadFile(imageFile, `products/${editingId}_${Date.now()}`);
                                     }
-                                    await upsertProduct({ ...editData, id: editingId!, imageUrl } as any);
+                                    await upsertProduct({ ...editData, id: editingId!, imageUrl });
                                     setEditingId(null);
                                     setImageFile(null);
                                 } catch (err) { console.error(err); }
@@ -263,7 +258,7 @@ export default function StitchInventory() {
                     <div className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-100 dark:border-slate-800 animate-in zoom-in-95 duration-300">
                         <div className="h-64 bg-slate-100 dark:bg-slate-800 relative">
                             {viewingProduct.imageUrl || (viewingProduct.images && viewingProduct.images[0]) ? (
-                                <img src={viewingProduct.imageUrl || viewingProduct.images![0]} alt={viewingProduct.name} className="w-full h-full object-cover" />
+                                <AppImage width={672} height={256} src={viewingProduct.imageUrl || viewingProduct.images![0]} alt={viewingProduct.name ?? ""} className="w-full h-full object-cover" />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center bg-purple-50 dark:bg-purple-900/20 text-[#6b38d4] dark:text-[#d0bcff]">
                                     <ShoppingBag size={64} />

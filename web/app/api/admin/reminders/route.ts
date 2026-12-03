@@ -1,15 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/src/lib/firebase/admin";
 import { FieldValue } from "firebase-admin/firestore";
-import { buildReminderEmail } from "@/lib/notifications/emailTemplates";
-import { format, addDays } from "date-fns";
+import { buildReminderEmail } from "@/src/lib/notifications/emailTemplates";
+import { reminderTargetDate } from "@/src/lib/reminders/targetDate";
 import { EmailManager } from "@/src/lib/email/EmailManager";
+import { requireCronSecretOrRole } from "@/src/lib/auth/requireCronSecretOrRole";
+import { HttpError } from "@/src/lib/http/HttpError";
 
 export const dynamic = "force-dynamic";
 
 /**
  * API Route to trigger automated reminders.
- * Can be called by a cron job (e.g. Vercel Cron, GitHub Actions).
+ * Callable by a scheduler (Authorization: Bearer <CRON_SECRET>) or by the super
+ * admin from the dashboard (Firebase ID token). Fails closed: if CRON_SECRET is
+ * not configured, only the super admin can trigger it.
  * 
  * Logic:
  * 1. Find all 'confirmed' bookings for tomorrow.
@@ -19,14 +23,11 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(req: NextRequest) {
     try {
-        // Simple security check (optional, but recommended)
-        const authHeader = req.headers.get("authorization");
-        if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
+        const caller = await requireCronSecretOrRole(req, ["superAdmin"]);
+        console.info(`[Reminders API] Triggered by ${caller.kind === "cron" ? "scheduler" : `user ${caller.auth.uid}`}`);
 
-        const tomorrow = addDays(new Date(), 1);
-        const tomorrowStr = format(tomorrow, "yyyy-MM-dd");
+        // "Tomorrow" is the salon's calendar day, not the server's (the server usually runs in UTC).
+        const tomorrowStr = reminderTargetDate(new Date());
 
         console.log(`[Reminders API] Checking for bookings on ${tomorrowStr}...`);
 
@@ -95,11 +96,14 @@ export async function POST(req: NextRequest) {
             count: sentCount 
         });
 
-    } catch (error: any) {
+    } catch (error) {
+        if (error instanceof HttpError) {
+            return NextResponse.json({ success: false, error: error.message }, { status: error.status });
+        }
         console.error("[Reminders API] Error:", error);
         return NextResponse.json({ 
             success: false, 
-            error: error.message 
+            error: "Failed to process reminders" 
         }, { status: 500 });
     }
 }
@@ -107,7 +111,7 @@ export async function POST(req: NextRequest) {
 /**
  * GET handler for manual testing or status check.
  */
-export async function GET(req: NextRequest) {
+export async function GET() {
     return NextResponse.json({ 
         message: "Reminders API: Use POST to trigger processing.",
         usage: "POST /api/admin/reminders"

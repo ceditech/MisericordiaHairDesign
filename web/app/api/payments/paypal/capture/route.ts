@@ -1,12 +1,29 @@
+import { errorMessage } from "@/src/lib/errors";
 import { NextRequest, NextResponse } from "next/server";
 import { paypalServer } from "@/src/lib/payments/paypalServer";
 import { adminDb } from "@/src/lib/firebase/admin";
 import { FieldValue } from "firebase-admin/firestore";
-import { generateHtmlReceipt } from "@/lib/payments/receipt-generator";
 import { EmailManager } from "@/src/lib/email/EmailManager";
+import { addInventoryDecrements } from "@/src/lib/shop/finalizeShopOrder";
+import type { ShopReceiptOrder } from "@/src/lib/email/templates/shopReceiptTemplate";
+import { emailStatusFields, sendShopOrderEmails } from "@/src/lib/shop/shopOrderEmails";
 import { generateElegantReceiptEmail } from "@/src/lib/email/templates/receiptTemplate";
+import { getOwnerNotificationEmail } from "@/src/lib/config/adminEmails";
 
 export const runtime = "nodejs";
+
+/** Fields of a shop order document that the capture step reads. */
+interface ShopOrderDoc {
+  status?: string;
+  items?: Array<{ productId?: string; quantity?: number }>;
+  totals?: { totalCents?: number };
+  payment?: { sessionId?: string };
+}
+
+/** The part of PayPal's capture response used to verify the captured amount. */
+interface CaptureResult {
+  purchase_units?: Array<{ payments?: { captures?: Array<{ amount?: { value?: string } }> } }>;
+}
 
 /**
  * POST /api/payments/paypal/capture
@@ -50,6 +67,46 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    // ── SHOP: verify the order BEFORE any money is captured ───────────────────
+    let shopOrder: ShopOrderDoc | null = null;
+    if (sessionType === "shop") {
+      if (!orderId) {
+        return NextResponse.json({ error: "Missing orderId" }, { status: 400 });
+      }
+      const orderSnap = await adminDb.collection("shopOrders").doc(orderId).get();
+      if (!orderSnap.exists) {
+        return NextResponse.json({ error: "Shop order not found" }, { status: 404 });
+      }
+      shopOrder = orderSnap.data() as ShopOrderDoc;
+      if (shopOrder.status && shopOrder.status !== "pending_payment") {
+        return NextResponse.json({ error: "This order has already been processed" }, { status: 409 });
+      }
+      // The PayPal order must be the one created for this shop order
+      if (shopOrder.payment?.sessionId !== paypalOrderId) {
+        return NextResponse.json({ error: "PayPal order does not match this order" }, { status: 409 });
+      }
+    }
+
+    // ── BOOKING: verify the draft BEFORE any money is captured ────────────────
+    let bookingDraft: FirebaseFirestore.DocumentData | null = null;
+    if (sessionType === "booking") {
+      if (!draftId) {
+        return NextResponse.json({ error: "Missing draftId" }, { status: 400 });
+      }
+      const draftSnap = await adminDb.collection("bookingDrafts").doc(draftId).get();
+      if (!draftSnap.exists) {
+        return NextResponse.json({ error: "Booking draft not found" }, { status: 404 });
+      }
+      bookingDraft = draftSnap.data()!;
+      if (bookingDraft.status === "confirmed" || bookingDraft.payment?.status === "paid") {
+        return NextResponse.json({ status: "already_processed", message: "Booking already confirmed" });
+      }
+      // The PayPal order must be the one created for this draft
+      if (bookingDraft.payment?.provider !== "paypal" || bookingDraft.payment?.sessionId !== paypalOrderId) {
+        return NextResponse.json({ error: "PayPal order does not match this booking" }, { status: 409 });
+      }
+    }
+
     // ── CAPTURE ───────────────────────────────────────────────────────────────
     const captureResult = await paypalServer.captureOrder(paypalOrderId);
 
@@ -61,32 +118,40 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // ── RECORD EVENT (idempotency) ────────────────────────────────────────────
-    await eventRef.set({
+    const eventData = {
       provider: "paypal",
       paypalOrderId,
       sessionType,
       draftId: draftId ?? null,
       orderId: orderId ?? null,
       processedAt: FieldValue.serverTimestamp(),
-    });
+    };
 
     // ── BOOKING FINALIZATION ──────────────────────────────────────────────────
-    if (sessionType === "booking") {
-      if (!draftId) {
-        return NextResponse.json({ error: "Missing draftId" }, { status: 400 });
-      }
-
-      const draftSnap = await adminDb.collection("bookingDrafts").doc(draftId).get();
-      if (!draftSnap.exists) {
-        return NextResponse.json({ error: "Booking draft not found" }, { status: 404 });
-      }
-
-      const draft = draftSnap.data()!;
+    if (sessionType === "booking" && draftId && bookingDraft) {
+      const draft = bookingDraft;
       const bookingId = `booking_${draftId}`;
 
-      // Create the canonical booking record (server-side only)
-      await adminDb.collection("bookings").doc(bookingId).set({
+      // The captured amount must equal the amount the server priced for this draft
+      const capturedValue = (captureResult as CaptureResult).purchase_units?.[0]?.payments?.captures?.[0]?.amount?.value;
+      const capturedCents = capturedValue !== undefined ? Math.round(parseFloat(capturedValue) * 100) : NaN;
+      const expectedCents: number | undefined = draft.payment?.amountCents;
+      if (!Number.isFinite(capturedCents) || capturedCents !== expectedCents) {
+        console.error("[PayPal] Booking capture amount mismatch", { draftId, capturedCents, expectedCents });
+        await eventRef.set(eventData);
+        await adminDb.collection("bookingDrafts").doc(draftId).update({
+          "payment.status": "amount_mismatch",
+          "payment.capturedCents": Number.isFinite(capturedCents) ? capturedCents : null,
+          status: "payment_review",
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        return NextResponse.json({ error: "Payment amount did not match the booking. We will review it." }, { status: 409 });
+      }
+
+      // Booking record, draft update and idempotency event are written together
+      const batch = adminDb.batch();
+      batch.set(eventRef, eventData);
+      batch.set(adminDb.collection("bookings").doc(bookingId), {
         bookingId,
         draftId,
         userId: draft.userId ?? null,
@@ -115,11 +180,13 @@ export async function POST(req: NextRequest) {
       });
 
       // Mark draft as confirmed
-      await adminDb.collection("bookingDrafts").doc(draftId).update({
+      batch.update(adminDb.collection("bookingDrafts").doc(draftId), {
         "payment.status": "paid",
+        "payment.capturedCents": capturedCents,
         status: "confirmed",
         updatedAt: FieldValue.serverTimestamp(),
       });
+      await batch.commit();
 
       // Release slot lock if one exists
       const lockId = draft.lockId;
@@ -143,11 +210,11 @@ export async function POST(req: NextRequest) {
             to: customerEmail,
             subject: `Booking Confirmed - Misericordia Hair Design #${bookingId}`,
             bodyHtml: clientHtml,
-          } as any);
+          });
           
           // Notify the owner
           await EmailManager.sendEmail({
-            to: "sales@edxstore.com", // Send to owner
+            to: getOwnerNotificationEmail(), // Send to owner
             subject: `New Booking via PayPal! ${draft.clientName} - ${draft.styleName}`,
             bodyHtml: ownerHtml,
           });
@@ -176,28 +243,53 @@ export async function POST(req: NextRequest) {
     }
 
     // ── SHOP FINALIZATION ─────────────────────────────────────────────────────
-    if (sessionType === "shop") {
-      if (!orderId) {
-        return NextResponse.json({ error: "Missing orderId" }, { status: 400 });
+    if (sessionType === "shop" && orderId && shopOrder) {
+      await eventRef.set(eventData);
+      const orderRef = adminDb.collection("shopOrders").doc(orderId);
+
+      // The captured amount must equal the order total computed by the server
+      const capturedValue = (captureResult as CaptureResult).purchase_units?.[0]?.payments?.captures?.[0]?.amount?.value;
+      const capturedCents = capturedValue !== undefined ? Math.round(parseFloat(capturedValue) * 100) : NaN;
+      if (!Number.isFinite(capturedCents) || capturedCents !== shopOrder.totals?.totalCents) {
+        console.error("[PayPal] Shop capture amount mismatch", { orderId, capturedCents, expected: shopOrder.totals?.totalCents });
+        await orderRef.update({
+          status: "payment_review",
+          "payment.status": "amount_mismatch",
+          "payment.paypalOrderId": paypalOrderId,
+          "payment.capturedCents": Number.isFinite(capturedCents) ? capturedCents : null,
+          "payment.updatedAt": FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        return NextResponse.json({ error: "Payment amount did not match the order. We will review it." }, { status: 409 });
       }
 
-      await adminDb.collection("shopOrders").doc(orderId).update({
+      const batch = adminDb.batch();
+      batch.update(orderRef, {
         "payment.status": "paid",
         "payment.paypalOrderId": paypalOrderId,
+        "payment.amountCents": capturedCents,
         "payment.updatedAt": FieldValue.serverTimestamp(),
         status: "paid",
         updatedAt: FieldValue.serverTimestamp(),
       });
+      await addInventoryDecrements(adminDb, batch, shopOrder.items);
+      await batch.commit();
 
       console.log("[PayPal] Shop order paid:", orderId);
+
+      // Receipt + owner notification (best effort: never undoes or blocks the payment)
+      const emailResult = await sendShopOrderEmails(shopOrder as unknown as ShopReceiptOrder, orderId);
+      await orderRef
+        .update(emailStatusFields(emailResult, FieldValue.serverTimestamp()))
+        .catch((e) => console.error("[PayPal] Could not record email status:", orderId, e));
       return NextResponse.json({ status: "paid", orderId });
     }
 
     return NextResponse.json({ error: "Invalid sessionType" }, { status: 400 });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("[PayPal] capture error:", err);
     return NextResponse.json(
-      { error: err.message ?? "Internal server error" },
+      { error: errorMessage(err) },
       { status: 500 }
     );
   }

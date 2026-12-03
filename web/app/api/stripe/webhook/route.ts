@@ -1,12 +1,15 @@
+import { errorMessage } from "@/src/lib/errors";
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { getStripeServer } from "@/src/lib/payments/stripeServer";
 import { adminDb } from "@/src/lib/firebase/admin";
 import { FieldValue } from "firebase-admin/firestore";
-import { generateHtmlReceipt } from "@/lib/payments/receipt-generator";
 import { EmailManager } from "@/src/lib/email/EmailManager";
+import { addInventoryDecrements } from "@/src/lib/shop/finalizeShopOrder";
+import { emailStatusFields, sendShopOrderEmails } from "@/src/lib/shop/shopOrderEmails";
 import { generateElegantReceiptEmail } from "@/src/lib/email/templates/receiptTemplate";
 import Stripe from "stripe";
+import { getOwnerNotificationEmail } from "@/src/lib/config/adminEmails";
 
 export const runtime = "nodejs";
 
@@ -32,10 +35,10 @@ export async function POST(req: NextRequest) {
   let event: Stripe.Event;
   try {
     event = stripe.webhooks.constructEvent(body, sig, webhookSecret);
-  } catch (err: any) {
-    console.error("[Stripe Webhook] Signature verification failed:", err.message);
+  } catch (err: unknown) {
+    console.error("[Stripe Webhook] Signature verification failed:", errorMessage(err));
     return NextResponse.json(
-      { error: `Webhook signature error: ${err.message}` },
+      { error: `Webhook signature error: ${errorMessage(err)}` },
       { status: 400 }
     );
   }
@@ -98,15 +101,29 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ received: true });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("[Stripe Webhook] Processing error:", err);
-    // Return 200 to prevent Stripe from retrying for application errors.
-    // If this is a transient infrastructure error, return 500 so Stripe retries.
-    return NextResponse.json(
-      { received: true, warning: "Processing error — see server logs" },
-      { status: 200 }
-    );
+    // The event is not recorded as processed, so a 500 makes Stripe retry it.
+    // Finalization is idempotent (already-confirmed/paid orders are skipped), so retries are safe.
+    return NextResponse.json({ received: false, error: "Processing error" }, { status: 500 });
   }
+}
+
+/**
+ * Checks a completed Checkout Session against what the server stored when it created it.
+ * Returns a reason string when something does not match (the order is then held for review).
+ */
+function verifyStripePayment(
+  session: Stripe.Checkout.Session,
+  expectedSessionId: unknown,
+  expectedCents: unknown,
+): string | null {
+  if (session.payment_status !== "paid") return `payment_status is ${session.payment_status}`;
+  if (typeof expectedSessionId !== "string" || expectedSessionId !== session.id) return "session does not match the one created for this order";
+  if (typeof expectedCents !== "number" || session.amount_total !== expectedCents) {
+    return `amount ${session.amount_total} does not match expected ${expectedCents}`;
+  }
+  return null;
 }
 
 // ─── Booking Finalization ─────────────────────────────────────────────────────
@@ -126,7 +143,29 @@ async function handleBookingPayment(session: Stripe.Checkout.Session, eventId: s
 
   const draft = draftSnap.data()!;
   const bookingId = `booking_${draftId}`;
-  const amountCents = session.amount_total ?? draft.payment?.amountCents ?? 0;
+
+  // Already finalized (e.g. a second event for the same payment): nothing to do
+  if (draft.status === "confirmed" || draft.payment?.status === "paid") {
+    console.log("[Stripe Webhook] Booking already confirmed, skipping:", bookingId);
+    return;
+  }
+
+  // The payment must be complete, be the session created for this draft, and match the priced amount
+  const problem = verifyStripePayment(session, draft.payment?.sessionId, draft.payment?.amountCents);
+  if (problem) {
+    console.error("[Stripe Webhook] Booking payment needs review:", { draftId, session: session.id, problem });
+    await adminDb.collection("bookingDrafts").doc(draftId).update({
+      "payment.status": "payment_review",
+      "payment.reviewReason": problem,
+      "payment.stripeSessionPaid": session.id,
+      "payment.capturedCents": session.amount_total ?? null,
+      status: "payment_review",
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return;
+  }
+
+  const amountCents = session.amount_total as number;
   const customerEmail = session.customer_email ?? draft.clientEmail;
 
   // Create canonical booking (server only — client rule will deny writes)
@@ -176,18 +215,6 @@ async function handleBookingPayment(session: Stripe.Checkout.Session, eventId: s
 
   // Queue receipt email
   if (customerEmail) {
-    const receiptHtml = generateHtmlReceipt({
-      bookingId,
-      customerEmail,
-      amountUSD: (amountCents / 100).toFixed(2),
-      currency: session.currency ?? "usd",
-      date: new Date().toISOString(),
-      provider: "stripe",
-      paymentIntentId: typeof session.payment_intent === "string"
-        ? session.payment_intent
-        : session.id,
-    });
-
     try {
       const formattedAmount = `$${(amountCents / 100).toFixed(2)} USD`;
       const clientHtml = generateElegantReceiptEmail(draft, bookingId, "client", formattedAmount);
@@ -195,13 +222,13 @@ async function handleBookingPayment(session: Stripe.Checkout.Session, eventId: s
         to: customerEmail,
         subject: `Booking Confirmed - Misericordia Hair Design #${bookingId}`,
         bodyHtml: clientHtml,
-      } as any);
+      });
       console.log("[Stripe Webhook] Receipt sent to:", customerEmail);
 
       // Notify the owner of the new booking
       const ownerHtml = generateElegantReceiptEmail(draft, bookingId, "owner", formattedAmount);
       await EmailManager.sendEmail({
-        to: "sales@edxstore.com", // Send to owner
+        to: getOwnerNotificationEmail(), // Send to owner
         subject: `New Booking! ${draft.clientName} - ${draft.styleName}`,
         bodyHtml: ownerHtml,
       });
@@ -246,19 +273,32 @@ async function handleShopPayment(session: Stripe.Checkout.Session) {
   }
 
   const orderData = orderSnap.data()!;
+
+  // Already paid (or in review): never decrement inventory twice
+  if (orderData.status && orderData.status !== "pending_payment") {
+    console.log("[Stripe Webhook] Shop order already processed, skipping:", orderId, orderData.status);
+    return;
+  }
+
+  const problem = verifyStripePayment(session, orderData.payment?.sessionId, orderData.totals?.totalCents);
+  if (problem) {
+    console.error("[Stripe Webhook] Shop payment needs review:", { orderId, session: session.id, problem });
+    await orderRef.update({
+      status: "payment_review",
+      "payment.status": "payment_review",
+      "payment.reviewReason": problem,
+      "payment.stripeSessionPaid": session.id,
+      "payment.capturedCents": session.amount_total ?? null,
+      "payment.updatedAt": FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return;
+  }
+
   const batch = adminDb.batch();
 
-  // Decrement inventory for each item in the order
-  if (orderData.items && Array.isArray(orderData.items)) {
-    for (const item of orderData.items) {
-      if (item.productId) {
-        const productRef = adminDb.collection("products").doc(item.productId);
-        batch.update(productRef, {
-          inventory: FieldValue.increment(-item.quantity)
-        });
-      }
-    }
-  }
+  // Decrement inventory for products that track it (shared with the PayPal capture)
+  await addInventoryDecrements(adminDb, batch, orderData.items);
 
   batch.update(orderRef, {
     "payment.status": "paid",
@@ -271,4 +311,10 @@ async function handleShopPayment(session: Stripe.Checkout.Session) {
   await batch.commit();
 
   console.log("[Stripe Webhook] ✅ Shop order paid and inventory updated:", orderId);
+
+  // Receipt + owner notification (best effort: never undoes or blocks the payment)
+  const emailResult = await sendShopOrderEmails(orderData, orderId);
+  await orderRef
+    .update(emailStatusFields(emailResult, FieldValue.serverTimestamp()))
+    .catch((e) => console.error("[Stripe Webhook] Could not record email status:", orderId, e));
 }

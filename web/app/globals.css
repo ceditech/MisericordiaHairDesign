@@ -107,3 +107,27 @@ body {
     display: none;
   }
 }
+
+/* <AppImage>: a short opacity-only fade as an image arrives, so nothing moves or resizes. */
+/* No end value on purpose: the fade finishes at the image's own opacity (some images are styled dimmer). */
+@keyframes app-image-fade {
+  from { opacity: 0; }
+}
+
+.app-image-pending {
+  opacity: 0;
+}
+
+.app-image-fade {
+  animation: app-image-fade 0.4s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-image-pending {
+    opacity: 1;
+  }
+
+  .app-image-fade {
+    animation: none;
+  }
+}

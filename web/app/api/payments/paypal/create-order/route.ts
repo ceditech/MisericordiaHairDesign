@@ -1,9 +1,19 @@
+import type { BraidStyle } from "@/src/lib/styles";
+import type { LengthPreset, SizePreset } from "@/src/constants/braidPresets";
+import type { AddonPricing } from "@/src/lib/pricing";
+
+import { errorMessage } from "@/src/lib/errors";
 import { NextRequest, NextResponse } from "next/server";
 import { paypalServer } from "@/src/lib/payments/paypalServer";
 import { adminDb } from "@/src/lib/firebase/admin";
 import { FieldValue } from "firebase-admin/firestore";
-import { calculateBookingPrice } from "@/lib/pricing";
-import { BRAID_STYLES } from "@/lib/styles";
+import { calculateBookingPrice } from "@/src/lib/pricing";
+import { resolveBookingStyle } from "@/src/lib/styles";
+import { loadActivePromo, PromoError } from "@/src/lib/promo/loadActivePromo";
+import { allowedOriginsFor, findApprovalLink, isAllowedReturnUrl } from "@/src/lib/payments/paypalOrderBody";
+
+/** A `presets` document: a size or length preset tagged with its `type`. */
+type PresetDoc = (SizePreset | LengthPreset) & { type?: string };
 
 export const runtime = "nodejs";
 
@@ -25,7 +35,8 @@ export async function POST(req: NextRequest) {
     const {
       sessionType,
       draftId,
-      orderId,
+      orderId: legacyOrderId,
+      shopOrderId,
       choice = "deposit",
       returnUrl,
       cancelUrl,
@@ -33,10 +44,13 @@ export async function POST(req: NextRequest) {
       sessionType: "booking" | "shop";
       draftId?: string;
       orderId?: string;
+      shopOrderId?: string;
       choice?: "deposit" | "full";
       returnUrl: string;
       cancelUrl: string;
     };
+    // The shop checkout sends `shopOrderId`; `orderId` is accepted for older callers.
+    const orderId = shopOrderId ?? legacyOrderId;
 
     if (!sessionType || !returnUrl || !cancelUrl) {
       return NextResponse.json(
@@ -44,6 +58,13 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    // PayPal sends the buyer back to these URLs: they must belong to this site
+    const allowed = allowedOriginsFor(req);
+    if (!isAllowedReturnUrl(returnUrl, allowed) || !isAllowedReturnUrl(cancelUrl, allowed)) {
+      return NextResponse.json({ error: "Invalid returnUrl or cancelUrl" }, { status: 400 });
+    }
+    const urls = { returnUrl, cancelUrl };
 
     // ── BOOKING FLOW ──────────────────────────────────────────────────────────
     if (sessionType === "booking") {
@@ -73,19 +94,40 @@ export async function POST(req: NextRequest) {
         adminDb.collection("styles").get()
       ]);
       
-      const styles = stylesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as any));
-      const presets = presetsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as any));
-      const sizePresets = presets.filter((p: any) => p.type === "size");
-      const lengthPresets = presets.filter((p: any) => p.type === "length");
-      const addons = addonsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as any));
+      const styles = stylesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }) as BraidStyle);
+      const presets = presetsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }) as PresetDoc);
+      const sizePresets = presets.filter((p) => p.type === "size") as SizePreset[];
+      const lengthPresets = presets.filter((p) => p.type === "length") as LengthPreset[];
+      const addons = addonsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }) as AddonPricing);
+
+      // The discount comes only from an active code in the `codes` collection
+
+      let promo: Awaited<ReturnType<typeof loadActivePromo>> = null;
+
+      try {
+
+        promo = await loadActivePromo(draft.promoCode || draft.appliedCode || null);
+
+      } catch (e) {
+
+        if (e instanceof PromoError) {
+
+          return NextResponse.json({ error: "The promotional code on this booking is no longer valid. Please remove it and try again." }, { status: 400 });
+
+        }
+
+        throw e;
+
+      }
+
 
       // RE-CALCULATE PRICING ON SERVER (Security: Do not trust draft values)
       // Try to find in live styles first, fallback to static config
-      const liveStyle = styles.find((s: any) => s.id === draft.styleId);
-      const staticStyle = BRAID_STYLES.find((s) => s.id === draft.styleId) || BRAID_STYLES[0];
-      const style = (liveStyle || staticStyle) as any;
-
-      console.log(`[PayPal] Using style: ${style.name} (${style.id}), Price: ${style.price} (From ${liveStyle ? 'Firestore' : 'Static Config'})`);
+      const style = resolveBookingStyle(draft.styleId, styles);
+      if (!style) {
+        return NextResponse.json({ error: "The style on this booking is no longer available. Please choose a style again." }, { status: 400 });
+      }
+      console.log(`[PayPal] Using style: ${style.name} (${style.id}), Price: ${style.price}`);
 
       const recalculated = calculateBookingPrice({
         stylePrice: style.price,
@@ -96,7 +138,7 @@ export async function POST(req: NextRequest) {
         sizePresets,
         lengthPresets,
         addons,
-        promoCode: draft.promoCode || draft.appliedCode || null
+        promo
       });
 
       let amountCents: number;
@@ -108,13 +150,11 @@ export async function POST(req: NextRequest) {
 
       console.log(`[PayPal] Server-calculated price: ${amountCents}c (Choice: ${choice})`);
 
-      const amountUSD = (amountCents / 100).toFixed(2);
       const description = `Misericordia Hair Designs — ${draft.styleName ?? "Braiding Service"} (${choice === "deposit" ? "Deposit" : "Full Payment"})`;
 
-      const order = await paypalServer.createOrder(amountCents, "USD", description);
+      const order = await paypalServer.createOrder(amountCents, "USD", description, urls);
 
-      const approvalLink = (order.links as Array<{ rel: string; href: string }>)
-        ?.find((l) => l.rel === "approve")?.href;
+      const approvalLink = findApprovalLink(order.links);
 
       if (!approvalLink) {
         throw new Error("PayPal did not return an approval link");
@@ -147,17 +187,19 @@ export async function POST(req: NextRequest) {
       }
 
       const shopOrder = orderSnap.data()!;
+      if (shopOrder.status && shopOrder.status !== "pending_payment") {
+        return NextResponse.json({ error: "This order has already been processed" }, { status: 409 });
+      }
+      // totals come from the server-priced order created by POST /api/shop/orders
       const totalCents: number = shopOrder.totals?.totalCents ?? 0;
 
       if (!totalCents || totalCents <= 0) {
         return NextResponse.json({ error: "Invalid order total" }, { status: 400 });
       }
 
-      const amountUSD = (totalCents / 100).toFixed(2);
-      const order = await paypalServer.createOrder(totalCents, "USD", "Misericordia Hair Designs Shop Order");
+      const order = await paypalServer.createOrder(totalCents, "USD", "Misericordia Hair Designs Shop Order", urls);
 
-      const approvalLink = (order.links as Array<{ rel: string; href: string }>)
-        ?.find((l) => l.rel === "approve")?.href;
+      const approvalLink = findApprovalLink(order.links);
 
       if (!approvalLink) {
         throw new Error("PayPal did not return an approval link");
@@ -176,10 +218,10 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ error: "Invalid sessionType" }, { status: 400 });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("[PayPal] create-order error:", err);
     return NextResponse.json(
-      { error: err.message ?? "Internal server error" },
+      { error: errorMessage(err) },
       { status: 500 }
     );
   }

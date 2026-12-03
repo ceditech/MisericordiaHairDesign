@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from "react";
+import { isAbortError } from "@/src/lib/errors";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BraidStyle } from "@/lib/styles";
+import { BraidStyle } from "@/src/lib/styles";
 import { SIZE_PRESETS, LENGTH_PRESETS, ADDON_WASHING } from "@/src/constants/braidPresets";
 import { subscribeToStyles } from "@/src/lib/firebase/ownerService";
 import { Skeleton } from "@/components/ui";
+import { AppImage } from "@/components/ui/AppImage";
 
 function StyleModal({ style, onClose }: { style: BraidStyle; onClose: () => void }) {
     const router = useRouter();
@@ -24,9 +26,9 @@ function StyleModal({ style, onClose }: { style: BraidStyle; onClose: () => void
         hasRedirected.current = true;
         onClose();
         try {
-            await (router.push(`/book?style=${style.id}`) as any);
-        } catch (err: any) {
-            if (err.name !== 'AbortError') throw err;
+            await router.push(`/book?style=${style.id}`);
+        } catch (err: unknown) {
+            if (!isAbortError(err)) throw err;
         }
     };
 
@@ -54,10 +56,12 @@ function StyleModal({ style, onClose }: { style: BraidStyle; onClose: () => void
 
                 {/* Image */}
                 <div className="relative aspect-[4/3] sm:aspect-[16/9] overflow-hidden">
-                    <img
+                    <AppImage
                         src={style.image}
                         alt={style.name}
-                        className="w-full h-full object-cover"
+                        fill
+                        sizes="(min-width: 672px) 672px, 100vw"
+                        className="object-cover"
                     />
                     {style.popular && (
                         <div className="absolute top-4 left-4">
@@ -146,22 +150,17 @@ export default function OurStylesPage() {
         const unsubscribe = subscribeToStyles((data) => {
             setStyles(data);
             setLoading(false);
-        });
-        return () => unsubscribe();
-    }, []);
-
-    useEffect(() => {
-        if (!loading && styles.length > 0) {
-            const params = new URLSearchParams(window.location.search);
-            const styleId = params.get("style");
-            if (styleId) {
-                const found = styles.find(s => s.id === styleId);
+            // Open the style named in the URL (?style=<id>) once styles have loaded
+            if (data.length > 0) {
+                const styleId = new URLSearchParams(window.location.search).get("style");
+                const found = styleId ? data.find(s => s.id === styleId) : undefined;
                 if (found) {
                     setSelectedStyle(found);
                 }
             }
-        }
-    }, [loading, styles]);
+        });
+        return () => unsubscribe();
+    }, []);
 
     const scroll = (direction: "left" | "right") => {
         if (scrollContainerRef.current) {
@@ -212,10 +211,15 @@ export default function OurStylesPage() {
                                 onClick={() => setSelectedStyle(style)}
                             >
                                 {/* Image - alternating aspect ratios for visual interest */}
-                                <img
+                                <AppImage
                                     src={style.image}
                                     alt={style.name}
-                                    className={`w-full object-cover transition-transform duration-700 group-hover:scale-110 ${index % 3 === 0 ? "aspect-[3/4]" : index % 3 === 1 ? "aspect-square" : "aspect-[4/5]"
+                                    width={600}
+                                    height={800}
+                                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                                    // Column layout: images fill downwards, so the tops of the (up to three) columns are spread through the list.
+                                    loading={index < 2 || index % Math.ceil(styles.length / 3) === 0 ? "eager" : "lazy"}
+                                    className={`block w-full h-auto object-cover transition-transform duration-700 group-hover:scale-110 ${index % 3 === 0 ? "aspect-[3/4]" : index % 3 === 1 ? "aspect-square" : "aspect-[4/5]"
                                         }`}
                                 />
 
@@ -290,11 +294,12 @@ export default function OurStylesPage() {
                                     key={i}
                                     className="flex-shrink-0 w-[280px] md:w-[350px] aspect-[4/5] rounded-[2.5rem] overflow-hidden shadow-2xl snap-center ring-1 ring-black/5 dark:ring-white/5 relative group/item"
                                 >
-                                    <img
+                                    <AppImage
                                         src={`https://img1.wsimg.com/isteam/ip/bdf6ba35-495f-402b-9add-1d7fe5046011/${img}/:/cr=t:0%25,l:0%25,w:100%25,h:100%25/rs=w:800,cg:true`}
                                         alt={`Transformation ${i + 1}`}
-                                        className="w-full h-full object-cover transition-transform duration-[1.5s] group-hover/item:scale-110"
-                                        loading="lazy"
+                                        fill
+                                        sizes="(min-width: 768px) 350px, 280px"
+                                        className="object-cover transition-transform duration-[1.5s] group-hover/item:scale-110"
                                     />
                                     {/* Subtle overlay */}
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover/item:opacity-100 transition-opacity duration-500" />

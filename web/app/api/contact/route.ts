@@ -3,19 +3,36 @@ import { adminDb } from "@/src/lib/firebase/admin";
 import { EmailManager } from "@/src/lib/email/EmailManager";
 import { generateContactInquiryEmail } from "@/src/lib/email/templates/contactTemplate";
 import { FieldValue } from "firebase-admin/firestore";
+import { clientIp, createRateLimiter } from "@/src/lib/http/rateLimit";
+import { parseContactInput } from "@/src/lib/http/validate";
+import { getOwnerNotificationEmail } from "@/src/lib/config/adminEmails";
+
+// Public endpoint that saves a document and emails the owner: best-effort per-IP limit (see src/lib/http/rateLimit.ts).
+const contactLimiter = createRateLimiter({ limit: 5, windowMs: 60 * 60 * 1000 });
 
 export async function POST(req: NextRequest) {
     try {
-        const body = await req.json();
-        const { name, email, service, message } = body;
-
-        // 1. Basic Validation
-        if (!name || !email || !service || !message) {
+        const limit = contactLimiter.check(clientIp(req));
+        if (!limit.ok) {
             return NextResponse.json(
-                { error: "Missing required fields" },
-                { status: 400 }
+                { error: "Too many requests. Please try again later." },
+                { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
             );
         }
+
+        let body: unknown;
+        try {
+            body = await req.json();
+        } catch {
+            return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+        }
+
+        // 1. Validation (types, required, length caps, email shape)
+        const parsed = parseContactInput(body);
+        if (!parsed.ok) {
+            return NextResponse.json({ error: parsed.error }, { status: 400 });
+        }
+        const { name, email, service, message } = parsed.value;
 
         // 2. Save to Firestore
         const messageRef = await adminDb.collection("contactMessages").add({
@@ -32,10 +49,10 @@ export async function POST(req: NextRequest) {
         try {
             const emailHtml = generateContactInquiryEmail(name, email, service, message);
             await EmailManager.sendEmail({
-                to: "sales@edxstore.com",
+                to: getOwnerNotificationEmail(),
                 subject: `New Contact Inquiry: ${name} - ${service}`,
                 bodyHtml: emailHtml,
-            } as any);
+            });
         } catch (emailError) {
             console.error("[Contact API] Email sending failed:", emailError);
             // We don't fail the whole request if email fails, 
@@ -47,7 +64,7 @@ export async function POST(req: NextRequest) {
             messageId: messageRef.id 
         });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("[Contact API] Error:", error);
         return NextResponse.json(
             { error: "Internal server error" },
