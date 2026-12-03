@@ -20,7 +20,8 @@ export async function POST(req: NextRequest) {
   const body = await req.text();
   const headersList = await headers();
   const sig = headersList.get("stripe-signature");
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  // Trimmed: a value pasted into the secret store can carry a trailing newline, which breaks every signature check.
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
 
   if (!sig || !webhookSecret) {
     console.error("[Stripe Webhook] Missing signature or STRIPE_WEBHOOK_SECRET");

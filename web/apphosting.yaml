@@ -38,7 +38,7 @@ env:
   - variable: STRIPE_SECRET_KEY
     secret: STRIPE_SECRET_KEY@1
   - variable: STRIPE_WEBHOOK_SECRET
-    secret: STRIPE_WEBHOOK_SECRET@1
+    secret: STRIPE_WEBHOOK_SECRET@2
   - variable: PAYPAL_CLIENT_ID
     secret: PAYPAL_CLIENT_ID@1
   - variable: PAYPAL_CLIENT_SECRET
