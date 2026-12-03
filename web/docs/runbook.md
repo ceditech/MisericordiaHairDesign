@@ -74,10 +74,12 @@ The rules are in git (`firestore.rules`, `storage.rules`).
 2. Create the Cloud Scheduler job (the Cloud Scheduler API is enabled in `misericordiahairdesign` since 3 Dec 2026). The owner runs this; the secret is read into a variable and never printed:
 
    ```powershell
-   $s = gcloud secrets versions access 1 --secret=CRON_SECRET --project misericordiahairdesign; gcloud scheduler jobs create http misericordia-reminders --location us-central1 --schedule "0 9 * * *" --time-zone "America/Chicago" --uri "https://misericordiahairdesign.com/api/admin/reminders" --http-method POST --headers "Authorization=Bearer $s" --attempt-deadline 120s --project misericordiahairdesign; Remove-Variable s
+   $s = gcloud secrets versions access 1 --secret=CRON_SECRET --project misericordiahairdesign; gcloud scheduler jobs create http misericordia-reminders --location us-central1 --schedule "0 9 * * *" --time-zone "America/Chicago" --uri "https://misericordiahairdesign.com/api/admin/reminders" --http-method POST --headers "Authorization=Bearer $s,Content-Type=application/json" --message-body "{}" --attempt-deadline 120s --project misericordiahairdesign; Remove-Variable s
    ```
 
-   Run once by hand: `gcloud scheduler jobs run misericordia-reminders --location us-central1 --project misericordiahairdesign`, then check the logs for `[Reminders API] Triggered by scheduler` and `Sent N reminders`. Running it sends real reminders to clients with a confirmed booking tomorrow (each booking only once, `reminderSent`). Pause: `gcloud scheduler jobs pause misericordia-reminders --location us-central1 --project misericordiahairdesign`. If `CRON_SECRET` gets a new version, update the job's header too.
+   The `{}` body matters: Google's front end answers a POST with no body with **411 Length Required** before it reaches the app.
+
+   Created and proven 3 Dec 2026 (job `misericordia-reminders`, us-central1, 09:00 America/Chicago). Run once by hand: `gcloud scheduler jobs run misericordia-reminders --location us-central1 --project misericordiahairdesign`, then check the logs for `[Reminders API] Triggered by scheduler` and `Sent N reminders`. Running it sends real reminders to clients with a confirmed booking tomorrow (each booking only once, `reminderSent`). Pause: `gcloud scheduler jobs pause misericordia-reminders --location us-central1 --project misericordiahairdesign`. If `CRON_SECRET` gets a new version, update the job's header too.
 3. Without `CRON_SECRET`, only a super admin can trigger it (from the dashboard).
 
 "Tomorrow" is the salon's calendar day in `America/Chicago` (`src/lib/reminders/targetDate.ts`), whatever the server's time zone is. Bookings are matched on both date forms: `"December 4, 2026"` (what the booking page saves) and `"2026-12-04"` (bookings imported from the old site). Only status `confirmed` gets a reminder.
