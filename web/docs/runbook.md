@@ -15,6 +15,7 @@ The app runs on the Firebase project `misericordiahairdesign` (`.firebaserc` and
    A rollout fails if a pinned secret or version does not exist.
 3. **Backend**: Firebase console > App Hosting > create a backend, connect the GitHub repository, set the root directory to `web` and the live branch, then note its address.
 4. **Address**: nothing to change in the code. `DEFAULT_APP_URL` and `GOOGLE_REDIRECT_URI` already use `https://misericordiahairdesign.com`. Register the callback `https://misericordiahairdesign.com/api/admin/email/callback` as an authorized redirect URI on the Google OAuth client.
+   **Google OAuth for "Connect Gmail"**: enable the Gmail API; on the consent screen (Google Auth Platform) use External and set the publishing status to **In production** (in Testing, refresh tokens expire after 7 days and email silently stops); add the scopes `gmail.send` and `userinfo.email`; create a separate **Web application** client (do not reuse Firebase's auto-created one). Verification is not needed for the owner's single account; the owner sees an "unverified app" notice once.
 5. **Sign-in**: Authentication > Settings > Authorized domains: add the App Hosting address's host.
 6. **Rules**: deploy `firestore.rules` and `storage.rules` (see "Restore Firestore or Storage rules").
 

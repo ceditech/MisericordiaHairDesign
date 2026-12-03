@@ -356,7 +356,7 @@ Surgical, behavior-preserving, test-backed (characterization tests first):
 
 ## Progress tracker (updated 2 December 2026)
 
-Single source of truth for what is merged. Branch: `feature/misericordia-hd` (all work through PR #68). Next session: read `claudehandoff.md` first.
+Single source of truth for what is merged. Branch: `feature/misericordia-hd` (all work through PR #70). Next session: read `claudehandoff.md` first.
 
 ### Phase status
 
@@ -372,9 +372,9 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | 7 Consolidate duplicates | Done except **7.4 (remove the legacy owner dashboard), waiting on the owner** | #32-#34 |
 | 8 Finish in-progress work | Done | #23, #38, #39 |
 | 9 Code quality and refactors | Done | #41-#52 |
-| 10 Config, docs, README | Code done. Open: custom domain certificate and `www`, the eight secrets, release to `main`, live payments, staging project | #40, #53-#56, #65, #66 |
+| 10 Config, docs, README | Code done. Custom domain, `www` and the eight secrets done (3 Dec 2026). Open: release to `main`, live payments, staging project | #40, #53-#56, #65, #66 |
 | Extra: images | Done | #58-#61 (`AppImage`), #68 (resizing on App Hosting) |
-| Extra: first deployment | App Hosting backend `misericordia-web` live from `deploy/first-rollout`. Custom domain and `www` Connected. 4 of 8 secrets created (Cron, service account, Stripe x2); PayPal and Google OAuth pending | #66, #67, #68 |
+| Extra: first deployment | App Hosting backend `misericordia-web` live from `deploy/first-rollout`. Custom domain and `www` Connected. All 8 secrets created (3 Dec 2026); next: release to `main` and switch the live branch | #66, #67, #68 |
 
 ### Merged pull requests
 
@@ -428,7 +428,8 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #66 | Move the app to the `misericordiahairdesign` Firebase project |
 | #67 | Stop a test importing `next.config` (broke the App Hosting build) |
 | #68 | Image resizing turned on explicitly for App Hosting |
-| (this PR) | Stripe publishable key moved to the `MHDESIGNS sandbox` account; test rejects the retired account |
+| #70 | Stripe publishable key moved to the `MHDESIGNS sandbox` account; test rejects the retired account |
+| (this PR) | Handoff: all eight secrets created, Google OAuth setup recorded, release plan |
 
 ### Open items
 
