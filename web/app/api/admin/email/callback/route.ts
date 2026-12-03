@@ -30,7 +30,9 @@ export async function GET(request: NextRequest) {
     }
 
     const redirectWith = (query: string) => {
-        const res = NextResponse.redirect(new URL(`/owner/settings?${query}`, request.url));
+        // Build the return address from the public callback URL Google just used, not request.url:
+        // behind App Hosting request.url is the internal server address (http://0.0.0.0:8080).
+        const res = NextResponse.redirect(new URL(`/owner/settings?${query}`, new URL(redirectUri).origin));
         res.cookies.set(OAUTH_NONCE_COOKIE, "", { path: "/api/admin/email/callback", maxAge: 0 });
         return res;
     };
