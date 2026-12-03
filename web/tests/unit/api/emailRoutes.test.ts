@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const state = vi.hoisted(() => ({
@@ -209,5 +209,24 @@ describe("GET /api/admin/email/callback (state-verified, no bearer token possibl
         );
         expect(decodeURIComponent(location(res))).toContain("Email authorization failed");
         expect(decodeURIComponent(location(res))).not.toMatch(/undefined|TypeError|Cannot/);
+    });
+
+    describe("behind App Hosting, the request URL is the internal server address", () => {
+        const internal = (path: string, cookie?: string) =>
+            new NextRequest(`http://0.0.0.0:8080${path}`, { headers: cookie ? { cookie } : {} });
+        beforeEach(() => vi.stubEnv("GOOGLE_REDIRECT_URI", "https://misericordiahairdesign.com/api/admin/email/callback"));
+        afterEach(() => vi.unstubAllEnvs());
+
+        it("sends the owner back to the public site after a successful connection", async () => {
+            const s = encodeURIComponent(stateFor());
+            const res = await callbackGET(internal(`/api/admin/email/callback?code=abc&state=${s}`, `${OAUTH_NONCE_COOKIE}=nonce-1`));
+            expect(location(res)).toBe("https://misericordiahairdesign.com/owner/settings?email_success=true");
+            expect(state.savedPrimary).toHaveLength(1);
+        });
+
+        it("sends the owner back to the public site when the callback is rejected", async () => {
+            const res = await callbackGET(internal("/api/admin/email/callback?code=abc"));
+            expect(location(res).startsWith("https://misericordiahairdesign.com/owner/settings?email_error=")).toBe(true);
+        });
     });
 });

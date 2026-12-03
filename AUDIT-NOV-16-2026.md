@@ -372,7 +372,7 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | 7 Consolidate duplicates | Done except **7.4 (remove the legacy owner dashboard), waiting on the owner** | #32-#34 |
 | 8 Finish in-progress work | Done | #23, #38, #39 |
 | 9 Code quality and refactors | Done | #41-#52 |
-| 10 Config, docs, README | Code done. Custom domain, `www` and the eight secrets done (3 Dec 2026). Released to `main` 3 Dec 2026; Stripe and PayPal test payments verified end to end. Open: reconnect Gmail (emails fail), live payments, staging project | #40, #53-#56, #65, #66 |
+| 10 Config, docs, README | Code done. Custom domain, `www` and the eight secrets done (3 Dec 2026). Released to `main` 3 Dec 2026; Stripe and PayPal test payments verified end to end. Gmail reconnected 3 Dec 2026. Open: prove a real email send, live payments, staging project | #40, #53-#56, #65, #66 |
 | Extra: images | Done | #58-#61 (`AppImage`), #68 (resizing on App Hosting) |
 | Extra: first deployment | Released: #72 merged into `main`, live branch `main` (automatic rollouts off), rollout verified 3 Dec 2026. Custom domain and `www` Connected. All 8 secrets created; webhook secret re-issued as version 2. `deploy/first-rollout` deleted | #66, #67, #68, #72, #73, #74 |
 
@@ -433,7 +433,8 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #72 | Release: audit remediation (`feature/misericordia-hd` into `main`) |
 | #73 | Stripe webhook secret: pin version 2 and ignore stray whitespace (every delivery failed the signature check) |
 | #74 | Release: Stripe webhook secret fix (into `main`) |
-| (this PR) | Handoff: release verified, both payment providers tested, `deploy/first-rollout` deleted |
+| #75 | Handoff: release verified, both payment providers tested, `deploy/first-rollout` deleted |
+| (this PR) | Gmail callback redirects to the public site, not App Hosting's internal address |
 
 ### Open items
 
