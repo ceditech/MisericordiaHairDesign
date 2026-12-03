@@ -45,7 +45,9 @@ The webhook (`/api/stripe/webhook`) verifies the signature and records each hand
 
 1. Stripe dashboard > Developers > Webhooks > the endpoint > the event > **Resend**.
 2. If the booking or order already exists, the resend is ignored by design.
-3. If the first attempt failed, check the app logs for `[Stripe Webhook]`, fix the cause, then resend.
+3. If the first attempt failed, check the app logs for `[Stripe Webhook]` (or the delivery's response in the Stripe dashboard), fix the cause, then resend.
+   - **400 "Webhook signature error" on every delivery** means `STRIPE_WEBHOOK_SECRET` does not match the endpoint's signing secret (often a value stored before the secret was rolled). Copy the endpoint's current signing secret, add a new secret version (`apphosting:secrets:set STRIPE_WEBHOOK_SECRET`), bump the `@version` in `apphosting.yaml`, roll out, then Resend. The code trims surrounding whitespace, so a trailing newline is not the cause.
+   - Logs: `gcloud logging read 'resource.type="cloud_run_revision" AND textPayload:"Stripe Webhook"' --project misericordiahairdesign --freshness=2h` (needs `gcloud auth login`).
 4. Locally: `stripe listen --forward-to localhost:3000/api/stripe/webhook`, and put the printed signing secret in `STRIPE_WEBHOOK_SECRET`.
 
 ## Restore Firestore or Storage rules

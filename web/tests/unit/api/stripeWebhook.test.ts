@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
     events: {} as Record<string, Doc>,
     writes: [] as Array<{ op: string; col: string; id: string; data: Record<string, unknown> }>,
     event: {} as Record<string, unknown>,
+    secretUsed: undefined as string | undefined,
     failBookingSet: false,
     failEmails: false,
     emails: [] as string[],
@@ -17,7 +18,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("next/headers", () => ({ headers: async () => ({ get: () => "sig" }) }));
 vi.mock("@/src/lib/payments/stripeServer", () => ({
-    getStripeServer: () => ({ webhooks: { constructEvent: () => state.event } }),
+    getStripeServer: () => ({ webhooks: { constructEvent: (_body: string, _sig: string, secret: string) => { state.secretUsed = secret; return state.event; } } }),
 }));
 vi.mock("@/src/lib/firebase/admin", () => {
     const store = (col: string): Record<string, Doc> =>
@@ -103,9 +104,27 @@ beforeEach(() => {
     state.emails = [];
     state.failBookingSet = false;
     state.failEmails = false;
+    state.secretUsed = undefined;
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("Stripe webhook: signing secret", () => {
+    it("ignores stray whitespace around the stored secret (a pasted value often ends with a newline)", async () => {
+        process.env.STRIPE_WEBHOOK_SECRET = "  whsec_test\r\n";
+        const res = await sendEvent(session());
+        expect(res.status).toBe(200);
+        expect(state.secretUsed).toBe("whsec_test");
+    });
+
+    it("rejects the request (400, nothing written) when the secret is only whitespace", async () => {
+        process.env.STRIPE_WEBHOOK_SECRET = " \n";
+        const res = await sendEvent(session());
+        expect(res.status).toBe(400);
+        expect(state.secretUsed).toBeUndefined();
+        expect(state.writes).toHaveLength(0);
+    });
 });
 
 describe("Stripe webhook: bookings", () => {
