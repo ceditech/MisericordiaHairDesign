@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { reminderTargetDate, dateInTimeZone, BUSINESS_TIME_ZONE } from "@/src/lib/reminders/targetDate";
+import { reminderTargetDate, reminderTargetDates, dateInTimeZone, BUSINESS_TIME_ZONE } from "@/src/lib/reminders/targetDate";
+import { formatBookingDate } from "@/src/lib/bookings/calendar";
 
 describe("reminderTargetDate (America/Chicago)", () => {
     it("uses the salon's date, not the server's: 8 pm Central is already the next day in UTC", () => {
@@ -29,6 +30,20 @@ describe("reminderTargetDate (America/Chicago)", () => {
 
     it("honors another time zone", () => {
         expect(reminderTargetDate(new Date("2026-06-11T01:00:00Z"), "UTC")).toBe("2026-06-12");
+    });
+});
+
+describe("reminderTargetDates (the values a booking's date field can hold for tomorrow)", () => {
+    it("matches what the booking page saves, then the older yyyy-MM-dd form", () => {
+        // 2026-12-03 08:00 CST
+        const dates = reminderTargetDates(new Date("2026-12-03T14:00:00Z"));
+        expect(dates).toEqual(["December 4, 2026", "2026-12-04"]);
+        expect(dates[0]).toBe(formatBookingDate(2026, 11, 4)); // same helper the booking page uses (month is 0-based)
+    });
+
+    it("uses the salon's day and rolls over the year", () => {
+        // 2026-12-31 20:00 CST = 2027-01-01 02:00 UTC: tomorrow is 1 Jan 2027
+        expect(reminderTargetDates(new Date("2027-01-01T02:00:00Z"))).toEqual(["January 1, 2027", "2027-01-01"]);
     });
 });
 

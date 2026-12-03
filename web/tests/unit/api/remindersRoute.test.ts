@@ -8,11 +8,15 @@ const state = vi.hoisted(() => ({
     emails: [] as string[],
     batchUpdates: 0,
     queryThrows: false,
+    wheres: [] as unknown[][],
 }));
 
 vi.mock("@/src/lib/firebase/admin", () => {
     const query = {
-        where: () => query,
+        where: (...args: unknown[]) => {
+            state.wheres.push(args);
+            return query;
+        },
         get: async () => {
             if (state.queryThrows) throw new Error("internal firestore detail");
             return {
@@ -64,6 +68,7 @@ beforeEach(() => {
     state.emails = [];
     state.batchUpdates = 0;
     state.queryThrows = false;
+    state.wheres = [];
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "info").mockImplementation(() => {});
@@ -108,6 +113,18 @@ describe("POST /api/admin/reminders", () => {
         const res = await post(`Bearer ${SECRET}`);
         expect(await res.json()).toMatchObject({ count: 0 });
         expect(state.emails).toHaveLength(0);
+    });
+
+    it("looks up tomorrow's confirmed bookings in the format the booking page saves (\"December 4, 2026\") and the older yyyy-MM-dd one", async () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date("2026-12-03T14:00:00Z")); // 8 am Central on 3 Dec
+        try {
+            await post(`Bearer ${SECRET}`);
+        } finally {
+            vi.useRealTimers();
+        }
+        expect(state.wheres).toContainEqual(["date", "in", ["December 4, 2026", "2026-12-04"]]);
+        expect(state.wheres).toContainEqual(["status", "==", "confirmed"]);
     });
 
     it("500 without leaking internal error text", async () => {
