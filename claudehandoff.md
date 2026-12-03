@@ -1,6 +1,6 @@
 # Claude handoff — Misericordia Hair Design
 
-Last updated: 2 December 2026, at the end of the first long working session (context was cleared after this).
+Last updated: 3 December 2026 (second session: domain and `www` connected, all eight secrets created, Stripe moved to the sandbox account, release plan).
 **This repository is public. Never put secrets, keys, PINs, customer data or personal details in this file or anywhere in git.**
 
 ## 1. How to resume (read in this order)
@@ -37,7 +37,7 @@ A booking and shop site for **Misericordia Hair Designs**, a hair-braiding busin
 
 ## 4. Where things stand (2 Dec 2026)
 
-**Repo.** All work through PR #68 is merged into `feature/misericordia-hd` (tip: merge of #68). No open PRs. `feature/misericordia-hd` is about 140 commits ahead of `main` and merges cleanly. The release PR into `main` has **not** been opened.
+**Repo.** All work through PR #70 (plus this docs PR) is merged into `feature/misericordia-hd`. `feature/misericordia-hd` is about 146 commits ahead of `main` and merges cleanly. The release PR into `main` has **not** been opened.
 
 **Firebase project: `misericordiahairdesign`** (the old `dedesbraids-site` project is retired and must not reappear; a test enforces it). Web config, `.firebaserc` (`default` and `prod` both point at it) and `apphosting.yaml` agree (tests enforce it). Blaze billing is on.
 
@@ -48,7 +48,8 @@ A booking and shop site for **Misericordia Hair Designs**, a hair-braiding busin
 | Authentication | Google and Email/Password enabled. Authorized domains: the default Firebase ones, the `hosted.app` address, `misericordiahairdesign.com`, `www.misericordiahairdesign.com` |
 | App Hosting backend | `misericordia-web`, region `us-central1`, root directory `web`, **live branch `deploy/first-rollout`** with automatic rollouts ON |
 | Live site | `https://misericordia-web--misericordiahairdesign.us-central1.hosted.app`. First rollout succeeded; pages return 200; image resizing verified (a 2.4 MB PNG comes back as a 22-78 KB WebP; other buckets refused). Server features that need secrets return 500 (expected). |
-| Secrets | Created (version 1, backend access granted, 3 Dec 2026): `CRON_SECRET`, `FIREBASE_SERVICE_ACCOUNT_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. **Still missing:** `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. `deploy/first-rollout` has the bindings commented out so the rollout works. |
+| Secrets | **All eight created** (3 Dec 2026), each at version 1 (what `apphosting.yaml` pins), ENABLED, backend access granted. Values were typed by the owner; whether each value is right is only proven by the smoke tests after the release. `deploy/first-rollout` still has the bindings commented out. |
+| Google OAuth (Connect Gmail) | Gmail API enabled. Consent screen: External, **In production** (Testing would expire refresh tokens after 7 days), not verified (the owner sees the "unverified app" notice once; no review needed for one user). Scopes `gmail.send`, `userinfo.email`. Web client "Misericordia web" with redirect `https://misericordiahairdesign.com/api/admin/email/callback`. Do not reuse Firebase's auto-created web client. |
 | Domain `misericordiahairdesign.com` | Bought through the owner's reseller (CediTech panel, OrderBox platform). Name servers set to `webtechnopro.{earth,mars,mercury,venus}.orderbox-dns.com`. DNS records (A, TXT, certificate CNAME) are published and Google DNS returns them. Both `misericordiahairdesign.com` and `www.misericordiahairdesign.com` are Connected (3 Dec 2026). HTTPS and image resizing verified; `www` redirects (302) to the main domain and keeps path and query. Some local PCs resolve the domain to 127.0.0.1 from a stale cache; test with `curl --resolve` if so. |
 | Payments | Test mode: `PAYPAL_MODE: "sandbox"`, Stripe publishable key is `pk_test_...` (a test enforces they agree). **Stripe account: the `MHDESIGNS sandbox` (`acct_1Ui1x1...`)**; the old `TCwm...` account is retired and a test rejects its key. Test webhook endpoint `we_1UiOMUHVqOovNgvXD9ebXPeZ` points at `https://misericordiahairdesign.com/api/stripe/webhook` (3 events); it only works after the release to `main`. |
 
@@ -69,7 +70,7 @@ Everything in the audit's Phases 0-10 that could be done in code is merged; see 
 
 **A. Domain: done** (3 Dec 2026), see section 4.
 
-**B. Create the remaining four secrets** (`PAYPAL_*`, `GOOGLE_*`; the other four exist; owner types each value; `npx firebase-tools apphosting:secrets:set NAME --project misericordiahairdesign`; each starts at version 1, which is what `apphosting.yaml` pins):
+**B. Secrets: done** (3 Dec 2026). For reference, where each value comes from (owner types each value; `npx firebase-tools apphosting:secrets:set NAME --project misericordiahairdesign`, answer Production and Yes to backend access, No to editing `apphosting.yaml`):
 
 | Secret | Where the value comes from |
 |---|---|
@@ -79,7 +80,13 @@ Everything in the audit's Phases 0-10 that could be done in code is merged; see 
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe **test** mode first; webhook endpoint `https://misericordiahairdesign.com/api/stripe/webhook`, events `checkout.session.completed`, `payment_intent.succeeded`, `payment_intent.payment_failed` |
 | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` | PayPal **sandbox** app first |
 
-**C. Release to `main`.** Open a PR `feature/misericordia-hd` → `main` ("Release: audit remediation"), wait for CI, merge. Then in App Hosting switch the live branch from `deploy/first-rollout` to `main`. The real `apphosting.yaml` has all secret bindings, so **the secrets must exist first or the rollout fails**. Recommend automatic rollouts OFF at first (merge ≠ go live). Afterwards delete the `deploy/first-rollout` branch.
+Check all eight: `npx firebase-tools apphosting:secrets:describe NAME --project misericordiahairdesign` for each name pinned in `apphosting.yaml`.
+
+**C. Release to `main` (next; the secrets now exist).** Checked 3 Dec 2026: the feature branch merges cleanly into `main` (the 2 `main`-only commits are old merges of #3 and #4, already contained); CI runs on the PR; `main` has no branch protection, so wait for green CI by hand.
+1. Open a PR `feature/misericordia-hd` → `main` ("Release: audit remediation"), wait for `quality` and `rules`, merge with a **merge commit** (not squash).
+2. Owner, console: App Hosting → `misericordia-web` → Settings → Deployment → live branch `main`, automatic rollouts **OFF** at first. If no rollout starts, on the owner's go-ahead: `npx firebase-tools apphosting:rollouts:create misericordia-web --git-branch main --project misericordiahairdesign`.
+3. Smoke test: rollout succeeds; pages 200 on the domain; the availability API returns 200 (was 500 without the service account); image resizing and the `www` redirect still work; one Stripe test checkout (card 4242...) and one PayPal sandbox payment, and the Stripe webhook is received (a wrong `STRIPE_WEBHOOK_SECRET` shows as signature errors in the logs).
+4. Rollback: App Hosting → Rollouts → roll back to the last `deploy/first-rollout` rollout, or switch the live branch back. Only after a good rollout, delete `deploy/first-rollout`.
 
 **D. After the first full rollout:** sign in at `/login` with the owner's Gmail, then in Firestore set `role: "owner"` on that user's `users` document (the Storage rules check only the stored role, not the email list, so dashboard image uploads need it). Check the first dashboard upload (Storage rules read Firestore; if refused, a Google permission for the Firebase Rules service may be needed). Check which `users` records have `owner`/`admin`/`assistant` (old rules let anyone set their own role). Confirm `sales@edxstore.com` is verified in Authentication, or it loses data access through the rules allowlist. Create the reminders scheduler (runbook). Run `npx tsx scripts/scrub-draft-passwords.ts` (dry run first; needs `.env.local` pointing at the new project and a service account key). Update the local `.env.local` to the new project's values.
 
