@@ -374,7 +374,7 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | 9 Code quality and refactors | Done | #41-#52 |
 | 10 Config, docs, README | Code done. Open: custom domain certificate and `www`, the eight secrets, release to `main`, live payments, staging project | #40, #53-#56, #65, #66 |
 | Extra: images | Done | #58-#61 (`AppImage`), #68 (resizing on App Hosting) |
-| Extra: first deployment | App Hosting backend `misericordia-web` live from `deploy/first-rollout` (no secrets yet) | #66, #67, #68 |
+| Extra: first deployment | App Hosting backend `misericordia-web` live from `deploy/first-rollout`. Custom domain and `www` Connected. 4 of 8 secrets created (Cron, service account, Stripe x2); PayPal and Google OAuth pending | #66, #67, #68 |
 
 ### Merged pull requests
 
@@ -428,6 +428,7 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #66 | Move the app to the `misericordiahairdesign` Firebase project |
 | #67 | Stop a test importing `next.config` (broke the App Hosting build) |
 | #68 | Image resizing turned on explicitly for App Hosting |
+| (this PR) | Stripe publishable key moved to the `MHDESIGNS sandbox` account; test rejects the retired account |
 
 ### Open items
 

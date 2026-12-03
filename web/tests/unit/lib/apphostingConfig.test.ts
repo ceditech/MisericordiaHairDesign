@@ -43,4 +43,10 @@ describe("apphosting.yaml", () => {
         const publishable = valueOf("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY") ?? "";
         expect(publishable.startsWith(mode === "live" ? "pk_live_" : "pk_test_"), `PAYPAL_MODE=${mode} with ${publishable.slice(0, 8)}...`).toBe(true);
     });
+
+    it("does not use the publishable key of the retired Stripe account (TCwm...)", () => {
+        // Stripe publishable keys embed the account id: pk_test_51<account id suffix>.
+        const publishable = valueOf("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY") ?? "";
+        expect(publishable).not.toMatch(/^pk_(test|live)_51TCwm/);
+    });
 });

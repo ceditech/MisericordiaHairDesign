@@ -27,7 +27,7 @@ env:
   - variable: NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID
     value: "G-DC8YRPZKS7"
   - variable: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
-    value: "pk_test_51TCwmTGhGPCysRtGD4N3m6RVPYPqwhC7I8Kw6shRnu11foLQVgQJgF02h9vPBw3UtGOq4lluNhtTlpOOUBFLBLtu00vGCgeFM3"
+    value: "pk_test_51Ui1x1HVqOovNgvXswzUNYCwAhUHg3Vuq1KmhC0e8rZwJMaVhfu5XBeYLlrRegoExzLbBVsoAjyRDBjMrgX4bOfq00Hau0mu6v"
   - variable: GOOGLE_REDIRECT_URI
     value: "https://misericordiahairdesign.com/api/admin/email/callback"
   # PayPal mode: "sandbox" (test money) or "live". Keep it in step with the PayPal secrets and Stripe's

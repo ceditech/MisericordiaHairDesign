@@ -48,9 +48,9 @@ A booking and shop site for **Misericordia Hair Designs**, a hair-braiding busin
 | Authentication | Google and Email/Password enabled. Authorized domains: the default Firebase ones, the `hosted.app` address, `misericordiahairdesign.com`, `www.misericordiahairdesign.com` |
 | App Hosting backend | `misericordia-web`, region `us-central1`, root directory `web`, **live branch `deploy/first-rollout`** with automatic rollouts ON |
 | Live site | `https://misericordia-web--misericordiahairdesign.us-central1.hosted.app`. First rollout succeeded; pages return 200; image resizing verified (a 2.4 MB PNG comes back as a 22-78 KB WebP; other buckets refused). Server features that need secrets return 500 (expected). |
-| Secrets | **None of the eight exist yet** in this project. `deploy/first-rollout` has their bindings commented out so the rollout works. |
-| Domain `misericordiahairdesign.com` | Bought through the owner's reseller (CediTech panel, OrderBox platform). Name servers set to `webtechnopro.{earth,mars,mercury,venus}.orderbox-dns.com`. DNS records (A, TXT, certificate CNAME) are published and Google DNS returns them. Firebase verified it; at the last check the status was **"Minting certificate"**. `www` is **not added yet**. Confirm the status first. |
-| Payments | Test mode: `PAYPAL_MODE: "sandbox"`, Stripe publishable key is `pk_test_...` (a test enforces they agree) |
+| Secrets | Created (version 1, backend access granted, 3 Dec 2026): `CRON_SECRET`, `FIREBASE_SERVICE_ACCOUNT_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. **Still missing:** `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. `deploy/first-rollout` has the bindings commented out so the rollout works. |
+| Domain `misericordiahairdesign.com` | Bought through the owner's reseller (CediTech panel, OrderBox platform). Name servers set to `webtechnopro.{earth,mars,mercury,venus}.orderbox-dns.com`. DNS records (A, TXT, certificate CNAME) are published and Google DNS returns them. Both `misericordiahairdesign.com` and `www.misericordiahairdesign.com` are Connected (3 Dec 2026). HTTPS and image resizing verified; `www` redirects (302) to the main domain and keeps path and query. Some local PCs resolve the domain to 127.0.0.1 from a stale cache; test with `curl --resolve` if so. |
+| Payments | Test mode: `PAYPAL_MODE: "sandbox"`, Stripe publishable key is `pk_test_...` (a test enforces they agree). **Stripe account: the `MHDESIGNS sandbox` (`acct_1Ui1x1...`)**; the old `TCwm...` account is retired and a test rejects its key. Test webhook endpoint `we_1UiOMUHVqOovNgvXD9ebXPeZ` points at `https://misericordiahairdesign.com/api/stripe/webhook` (3 events); it only works after the release to `main`. |
 
 **Branch `deploy/first-rollout` is a deploy vehicle only. Never merge it.** It equals `feature/misericordia-hd` plus a commit that comments out the secret bindings. Its history also holds cherry-picks of the two build fixes (already merged normally as #67 and #68).
 
@@ -67,9 +67,9 @@ Everything in the audit's Phases 0-10 that could be done in code is merged; see 
 
 ## 6. What is left, in order
 
-**A. Finish the domain (owner, console).** Check App Hosting → Settings → Domains: wait for `misericordiahairdesign.com` to say Connected. Then add `www.misericordiahairdesign.com` as a second custom domain with "Redirect to an existing website" set to the main domain, and add the DNS records Firebase shows in the DNS panel. Then test from here: HTTPS loads, pictures resize, `www` redirects. Local PCs may need `ipconfig /flushdns`.
+**A. Domain: done** (3 Dec 2026), see section 4.
 
-**B. Create the eight secrets** (owner types each value; `npx firebase-tools apphosting:secrets:set NAME --project misericordiahairdesign`; each starts at version 1, which is what `apphosting.yaml` pins):
+**B. Create the remaining four secrets** (`PAYPAL_*`, `GOOGLE_*`; the other four exist; owner types each value; `npx firebase-tools apphosting:secrets:set NAME --project misericordiahairdesign`; each starts at version 1, which is what `apphosting.yaml` pins):
 
 | Secret | Where the value comes from |
 |---|---|
