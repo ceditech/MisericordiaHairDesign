@@ -434,7 +434,9 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #73 | Stripe webhook secret: pin version 2 and ignore stray whitespace (every delivery failed the signature check) |
 | #74 | Release: Stripe webhook secret fix (into `main`) |
 | #75 | Handoff: release verified, both payment providers tested, `deploy/first-rollout` deleted |
-| (this PR) | Gmail callback redirects to the public site, not App Hosting's internal address |
+| #76 | Gmail callback redirects to the public site, not App Hosting's internal address |
+| #77 | Release: Gmail callback redirect fix and release docs (into `main`) |
+| (this PR) | Reminders look up tomorrow in the format the booking page saves ("December 4, 2026") as well as yyyy-MM-dd |
 
 ### Open items
 
