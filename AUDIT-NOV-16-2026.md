@@ -372,9 +372,9 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | 7 Consolidate duplicates | Done except **7.4 (remove the legacy owner dashboard), waiting on the owner** | #32-#34 |
 | 8 Finish in-progress work | Done | #23, #38, #39 |
 | 9 Code quality and refactors | Done | #41-#52 |
-| 10 Config, docs, README | Code done. Custom domain, `www` and the eight secrets done (3 Dec 2026). Open: release to `main`, live payments, staging project | #40, #53-#56, #65, #66 |
+| 10 Config, docs, README | Code done. Custom domain, `www` and the eight secrets done (3 Dec 2026). Released to `main` 3 Dec 2026. Open: end-to-end test payments, live payments, staging project | #40, #53-#56, #65, #66 |
 | Extra: images | Done | #58-#61 (`AppImage`), #68 (resizing on App Hosting) |
-| Extra: first deployment | App Hosting backend `misericordia-web` live from `deploy/first-rollout`. Custom domain and `www` Connected. All 8 secrets created (3 Dec 2026); next: release to `main` and switch the live branch | #66, #67, #68 |
+| Extra: first deployment | Released: #72 merged into `main`, live branch `main` (automatic rollouts off), rollout verified 3 Dec 2026. Custom domain and `www` Connected. All 8 secrets created; webhook secret re-issued as version 2 | #66, #67, #68, #72 |
 
 ### Merged pull requests
 
@@ -429,7 +429,9 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #67 | Stop a test importing `next.config` (broke the App Hosting build) |
 | #68 | Image resizing turned on explicitly for App Hosting |
 | #70 | Stripe publishable key moved to the `MHDESIGNS sandbox` account; test rejects the retired account |
-| (this PR) | Handoff: all eight secrets created, Google OAuth setup recorded, release plan |
+| #71 | Handoff: all eight secrets created, Google OAuth setup recorded, release plan |
+| #72 | Release: audit remediation (`feature/misericordia-hd` into `main`) |
+| (this PR) | Stripe webhook secret: pin version 2 and ignore stray whitespace (every delivery failed the signature check) |
 
 ### Open items
 
