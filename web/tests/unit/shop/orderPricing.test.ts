@@ -8,10 +8,10 @@ import {
 
 const catalog: Record<string, CatalogProduct> = {
     edge: { id: "edge", name: "Edge Control", priceCents: 1500, stockStatus: "in_stock" },
-    gel: { id: "gel", name: "Gel", priceCents: 1800, stockStatus: "low_stock", inventory: 3 },
+    gel: { id: "gel", name: "Gel", priceCents: 1800, stockStatus: "low_stock", stock: 3 },
     wig: { id: "wig", name: "Wig", priceCents: 8500, variants: [{ name: "Color", options: ["Black", "Brown"] }] },
     gone: { id: "gone", name: "Sold Out", priceCents: 1000, stockStatus: "out_of_stock" },
-    zero: { id: "zero", name: "Zero Stock", priceCents: 1000, inventory: 0 },
+    zero: { id: "zero", name: "Zero Stock", priceCents: 1000, stock: 0 },
 };
 
 const price = (items: Array<{ productId: string; quantity: number; selectedOptions?: Record<string, string> }>, extra = {}) =>
@@ -75,7 +75,7 @@ describe("priceShopOrder validation", () => {
         expect(errorOf(() => price([{ productId: "edge", quantity: MAX_QUANTITY_PER_ITEM }]))).toBeNull();
     });
 
-    it("rejects out-of-stock products and quantities above tracked inventory (summed across lines)", () => {
+    it("rejects out-of-stock products and quantities above tracked stock (summed across lines)", () => {
         expect(errorOf(() => price([{ productId: "gone", quantity: 1 }]))).toMatch(/out of stock/i);
         expect(errorOf(() => price([{ productId: "zero", quantity: 1 }]))).toMatch(/out of stock/i);
         expect(errorOf(() => price([{ productId: "gel", quantity: 4 }]))).toMatch(/only 3/i);

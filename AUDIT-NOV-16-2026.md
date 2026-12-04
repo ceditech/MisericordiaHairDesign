@@ -354,7 +354,7 @@ Surgical, behavior-preserving, test-backed (characterization tests first):
 
 ---
 
-## Progress tracker (updated 2 December 2026)
+## Progress tracker (updated 3 December 2026)
 
 Single source of truth for what is merged. Branch: `feature/misericordia-hd` (all work through PR #74). Next session: read `claudehandoff.md` first.
 
@@ -372,7 +372,7 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | 7 Consolidate duplicates | Done except **7.4 (remove the legacy owner dashboard), waiting on the owner** | #32-#34 |
 | 8 Finish in-progress work | Done | #23, #38, #39 |
 | 9 Code quality and refactors | Done | #41-#52 |
-| 10 Config, docs, README | Code done. Custom domain, `www` and the eight secrets done (3 Dec 2026). Released to `main` 3 Dec 2026; Stripe and PayPal test payments verified end to end. Gmail reconnected 3 Dec 2026. Open: prove a real email send, live payments, staging project | #40, #53-#56, #65, #66 |
+| 10 Config, docs, README | Code done. Custom domain, `www` and the eight secrets done (3 Dec 2026). Released to `main` 3 Dec 2026; Stripe and PayPal test payments verified end to end. Gmail reconnected and a real email sent; reminders scheduler live (3 Dec 2026). Open: live payments, staging project | #40, #53-#56, #65, #66 |
 | Extra: images | Done | #58-#61 (`AppImage`), #68 (resizing on App Hosting) |
 | Extra: first deployment | Released: #72 merged into `main`, live branch `main` (automatic rollouts off), rollout verified 3 Dec 2026. Custom domain and `www` Connected. All 8 secrets created; webhook secret re-issued as version 2. `deploy/first-rollout` deleted | #66, #67, #68, #72, #73, #74 |
 
@@ -436,7 +436,12 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #75 | Handoff: release verified, both payment providers tested, `deploy/first-rollout` deleted |
 | #76 | Gmail callback redirects to the public site, not App Hosting's internal address |
 | #77 | Release: Gmail callback redirect fix and release docs (into `main`) |
-| (this PR) | Reminders look up tomorrow in the format the booking page saves ("December 4, 2026") as well as yyyy-MM-dd |
+| #78 | Reminders look up tomorrow in the format the booking page saves ("December 4, 2026") as well as yyyy-MM-dd |
+| #79 | Release: reminders match the booking date format (into `main`) |
+| #80 | Docs: reminders scheduler live and proven, runbook command sends a body |
+| #81 | Docs: section 6D done (dashboard upload proven, 23 legacy draft passwords removed) |
+| #82 | Docs: both test orders refunded and marked `refunded`; dashboard refund button and stock-field bug noted |
+| (this PR) | Shop stock uses one field, `stock` (the one the dashboard saves): paid orders lower it and out-of-stock checks read it (was `inventory`, which no product has) |
 
 ### Open items
 

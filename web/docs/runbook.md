@@ -74,10 +74,12 @@ The rules are in git (`firestore.rules`, `storage.rules`).
 2. Create the Cloud Scheduler job (the Cloud Scheduler API is enabled in `misericordiahairdesign` since 3 Dec 2026). The owner runs this; the secret is read into a variable and never printed:
 
    ```powershell
-   $s = gcloud secrets versions access 1 --secret=CRON_SECRET --project misericordiahairdesign; gcloud scheduler jobs create http misericordia-reminders --location us-central1 --schedule "0 9 * * *" --time-zone "America/Chicago" --uri "https://misericordiahairdesign.com/api/admin/reminders" --http-method POST --headers "Authorization=Bearer $s" --attempt-deadline 120s --project misericordiahairdesign; Remove-Variable s
+   $s = gcloud secrets versions access 1 --secret=CRON_SECRET --project misericordiahairdesign; gcloud scheduler jobs create http misericordia-reminders --location us-central1 --schedule "0 9 * * *" --time-zone "America/Chicago" --uri "https://misericordiahairdesign.com/api/admin/reminders" --http-method POST --headers "Authorization=Bearer $s,Content-Type=application/json" --message-body "{}" --attempt-deadline 120s --project misericordiahairdesign; Remove-Variable s
    ```
 
-   Run once by hand: `gcloud scheduler jobs run misericordia-reminders --location us-central1 --project misericordiahairdesign`, then check the logs for `[Reminders API] Triggered by scheduler` and `Sent N reminders`. Running it sends real reminders to clients with a confirmed booking tomorrow (each booking only once, `reminderSent`). Pause: `gcloud scheduler jobs pause misericordia-reminders --location us-central1 --project misericordiahairdesign`. If `CRON_SECRET` gets a new version, update the job's header too.
+   The `{}` body matters: Google's front end answers a POST with no body with **411 Length Required** before it reaches the app.
+
+   Created and proven 3 Dec 2026 (job `misericordia-reminders`, us-central1, 09:00 America/Chicago). Run once by hand: `gcloud scheduler jobs run misericordia-reminders --location us-central1 --project misericordiahairdesign`, then check the logs for `[Reminders API] Triggered by scheduler` and `Sent N reminders`. Running it sends real reminders to clients with a confirmed booking tomorrow (each booking only once, `reminderSent`). Pause: `gcloud scheduler jobs pause misericordia-reminders --location us-central1 --project misericordiahairdesign`. If `CRON_SECRET` gets a new version, update the job's header too.
 3. Without `CRON_SECRET`, only a super admin can trigger it (from the dashboard).
 
 "Tomorrow" is the salon's calendar day in `America/Chicago` (`src/lib/reminders/targetDate.ts`), whatever the server's time zone is. Bookings are matched on both date forms: `"December 4, 2026"` (what the booking page saves) and `"2026-12-04"` (bookings imported from the old site). Only status `confirmed` gets a reminder.
@@ -90,17 +92,36 @@ The rules are in git (`firestore.rules`, `storage.rules`).
 2. **PayPal**: in the PayPal developer dashboard create or open the **Live** app and copy its client ID and secret.
 3. Add new versions of the secrets `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` (`npx firebase-tools apphosting:secrets:set NAME --project misericordiahairdesign`).
 4. In `apphosting.yaml` bump those four `@version` numbers, set `PAYPAL_MODE` to `"live"` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` to the `pk_live_` key. A test fails if PayPal's mode and the Stripe key disagree.
-5. Roll out, then make one real booking with each provider and confirm the booking, the emails and the payment in each dashboard.
+5. Check stock in Owner → Inventory. A product with a **Stock Quantity** number is tracked: each paid order lowers it, and at 0 the shop refuses it as out of stock (an order for more than what is left is refused too). A product with no number saved is not tracked and never runs out (the dashboard shows it as "0 in stock" anyway). Set a real number on every product you want counted.
+6. Roll out, then make one real booking with each provider and confirm the booking, the emails and the payment in each dashboard.
 
 To go back to test money, restore the previous versions and `"sandbox"`.
 
 ## Clean up legacy draft passwords
 
-Older booking drafts may contain a `password` field. The rules now reject it for new drafts.
+Older booking drafts may contain a `password` field. The rules now reject it for new drafts. Done on the live project on 3 Dec 2026 (23 drafts cleaned); repeat only if a count below is not 0.
+
+With `.env.local` pointing at the project and a service account key:
 
 ```bash
 npx tsx scripts/scrub-draft-passwords.ts           # dry run: lists what would change
 npx tsx scripts/scrub-draft-passwords.ts --apply   # removes the fields
+```
+
+Without a key on the machine, use your `gcloud` login and the Firestore REST API. Count first (no values are read):
+
+```bash
+T=$(gcloud auth print-access-token)
+curl -s -X POST -H "Authorization: Bearer $T" -H "Content-Type: application/json" \
+  "https://firestore.googleapis.com/v1/projects/misericordiahairdesign/databases/(default)/documents:runAggregationQuery" \
+  -d '{"structuredAggregationQuery":{"structuredQuery":{"from":[{"collectionId":"bookingDrafts"}],"where":{"unaryFilter":{"op":"IS_NOT_NULL","field":{"fieldPath":"password"}}}},"aggregations":[{"alias":"n","count":{}}]}}'
+```
+
+Then, for each affected document id, remove only the two fields (the update mask names them; an empty body deletes them):
+
+```bash
+curl -s -X PATCH -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d '{"fields":{}}' \
+  "https://firestore.googleapis.com/v1/projects/misericordiahairdesign/databases/(default)/documents/bookingDrafts/DOC_ID?updateMask.fieldPaths=password&updateMask.fieldPaths=createAccount&currentDocument.exists=true"
 ```
 
 ## Presets not showing owner edits

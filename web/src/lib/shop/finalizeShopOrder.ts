@@ -1,12 +1,14 @@
 import { FieldValue, type Firestore, type WriteBatch } from "firebase-admin/firestore";
 
 /**
- * Adds inventory decrements for a paid shop order to a batch.
+ * Adds stock decrements for a paid shop order to a batch.
  *
- * Only products that TRACK inventory (a numeric `inventory` field) are
- * decremented. Decrementing a product without that field would create a
- * negative number, and the order pricing treats `inventory <= 0` as out of stock,
- * so an untracked product would become unbuyable after its first sale.
+ * The field is `stock`, the one the owner dashboard saves (`ProductWrite`,
+ * StitchInventory) and the one order pricing checks. Only products that TRACK
+ * stock (a numeric `stock` field) are decremented. Decrementing a product
+ * without that field would create a negative number, and the order pricing
+ * treats `stock <= 0` as out of stock, so an untracked product would become
+ * unbuyable after its first sale.
  */
 export async function addInventoryDecrements(
     db: Firestore,
@@ -23,8 +25,8 @@ export async function addInventoryDecrements(
     const refs = [...quantities.keys()].map((id) => db.collection("products").doc(id));
     const snaps = await Promise.all(refs.map((ref) => ref.get()));
     snaps.forEach((snap, i) => {
-        if (snap.exists && typeof snap.data()?.inventory === "number") {
-            batch.update(refs[i], { inventory: FieldValue.increment(-(quantities.get(refs[i].id) as number)) });
+        if (snap.exists && typeof snap.data()?.stock === "number") {
+            batch.update(refs[i], { stock: FieldValue.increment(-(quantities.get(refs[i].id) as number)) });
         }
     });
 }
