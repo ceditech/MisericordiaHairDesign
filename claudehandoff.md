@@ -66,7 +66,7 @@ Everything in the audit's Phases 0-10 that could be done in code is merged; see 
 - Lint: CI gate has 0 errors; full `npm run lint` has 6 errors, all `any` in the legacy owner tabs (`components/Owner/*`).
 - Tests: 594 unit tests; CI has a `quality` job and a `rules` job.
 - 3 Dec 2026: domain and `www` connected, all secrets created, Stripe moved to the MHDESIGNS sandbox (#70), released to `main` (#72), webhook secret fixed (#73, #74), both payment providers tested.
-- 3 Dec 2026 (third session): Gmail reconnected and its callback fixed (#76, #77), reminders date bug fixed (#78, #79) and the daily scheduler created, dashboard upload proven, 23 legacy draft passwords removed (section 6D).
+- 3 Dec 2026 (third session): Gmail reconnected and its callback fixed (#76, #77), reminders date bug fixed (#78, #79) and the daily scheduler created, dashboard upload proven, 23 legacy draft passwords removed (section 6D). Both test orders refunded and marked `refunded`.
 
 ## 6. What is left, in order
 
@@ -101,7 +101,9 @@ Check all eight: `npx firebase-tools apphosting:secrets:describe NAME --project 
 - A separate staging project (none exists; `main` = production).
 - Shop success page always says "A confirmation receipt has been sent to your email", even when the email failed (`emails.customerSent: false`); make the wording conditional or neutral.
 - Disable `STRIPE_WEBHOOK_SECRET` version 1 (unused, wrong value) once v2 has run for a while.
-- Two test orders (`#0FD4B5` Stripe, `#7229CC` PayPal) are in `shopOrders` as `paid`; refund them in the Stripe and PayPal sandboxes and mark or delete them before real orders, so the owner does not fulfil them.
+- Test orders: done 3 Dec 2026. `#0FD4B5` refunded in the Stripe sandbox through the connector ($38.82, `re_3UiSyyHVqOovNgvX1FkHc8bj`, succeeded); `#7229CC` refunded by the owner in the PayPal sandbox ($21.65, shown as Refunded in the sandbox Activity list; the sandbox site kept redirecting to paypal.com until the address was typed directly in a fresh private window). Both orders set to `status` and `fulfillmentStatus` `refunded` (the fields the dashboard's refund button sets), so they show under Refunded in Shop Sales. No restock: no product has an `inventory` field, so the payment never decremented anything. Four other recent orders are unpaid checkout attempts (`pending_payment`) and were left alone.
+- The dashboard's **Initiate Refund** button (Shop Sales) only marks the order `refunded`; it does not refund the money or restock. Either rename it (for example "Mark as refunded") or wire it to a real refund. Until then, refund in Stripe or PayPal first, then press it.
+- **Stock never goes down on a sale (bug, needs a fix PR).** The dashboard saves stock as `stock` (`StitchInventory`, `ProductWrite`; 4 of 9 products have it), but a paid order decrements `inventory` (`finalizeShopOrder.ts`), which no product has, so the decrement is always skipped. Pick one field (likely `stock`), write the test first, and do not add `inventory` by hand as a fix-up.
 - Confirm the Central time zone, owner/assistant staff list, and `braidPresets` orphan documents.
 
 ## 7. Gotchas (tools and environment)

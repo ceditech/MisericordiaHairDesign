@@ -439,7 +439,8 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #78 | Reminders look up tomorrow in the format the booking page saves ("December 4, 2026") as well as yyyy-MM-dd |
 | #79 | Release: reminders match the booking date format (into `main`) |
 | #80 | Docs: reminders scheduler live and proven, runbook command sends a body |
-| (this PR) | Docs: section 6D done (dashboard upload proven, 23 legacy draft passwords removed) |
+| #81 | Docs: section 6D done (dashboard upload proven, 23 legacy draft passwords removed) |
+| (this PR) | Docs: both test orders refunded and marked `refunded`; dashboard refund button and stock-field bug noted |
 
 ### Open items
 
