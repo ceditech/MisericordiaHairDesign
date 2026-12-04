@@ -57,7 +57,7 @@ function post(body: unknown, opts: { token?: string; ip?: string; raw?: string }
 beforeEach(() => {
     state.products = {
         edge: { name: "Edge Control", priceCents: 1500, stockStatus: "in_stock" },
-        gel: { name: "Gel", priceCents: 1800, inventory: 1 },
+        gel: { name: "Gel", priceCents: 1800, stock: 1 },
     };
     state.codes = { "DB-AFF-ABC123": { active: true, discountPercent: 10 }, "DB-AFF-OFF000": { active: false, discountPercent: 10 } };
     state.orders = {};
@@ -177,6 +177,17 @@ describe("POST /api/shop/orders: validation and safety", () => {
         const over = await post({ ...validBody(), items: [{ productId: "gel", quantity: 2 }] });
         expect(over.status).toBe(400);
         expect((await over.json()).error).toMatch(/only 1/i);
+    });
+
+    it("reads the dashboard's `stock` field for out-of-stock checks (and ignores a stray `inventory`)", async () => {
+        const gelOnly = { ...validBody(), items: [{ productId: "gel", quantity: 1 }] };
+        state.products.gel = { name: "Gel", priceCents: 1800, stock: 0 };
+        const soldOut = await post(gelOnly);
+        expect(soldOut.status).toBe(400);
+        expect((await soldOut.json()).error).toMatch(/out of stock/i);
+
+        state.products.gel = { name: "Gel", priceCents: 1800, inventory: 0 };
+        expect((await post(gelOnly)).status).toBe(200);
     });
 
     it("409 when the order id belongs to an order that is already paid; a pending one is re-priced", async () => {

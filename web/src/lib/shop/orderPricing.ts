@@ -21,8 +21,11 @@ export interface CatalogProduct {
     name: string;
     priceCents: number;
     stockStatus?: string;
-    /** Tracked stock; when present it is enforced. */
-    inventory?: number;
+    /**
+     * Tracked stock (the `stock` field the owner dashboard saves, and the one a paid
+     * order decrements); when present it is enforced.
+     */
+    stock?: number;
     variants?: Array<{ name: string; options: string[] }>;
 }
 
@@ -116,7 +119,7 @@ export function priceShopOrder(input: {
         if (!product || !Number.isInteger(product.priceCents) || product.priceCents <= 0) {
             throw new ShopOrderError("A product in your cart is no longer available.");
         }
-        if (product.stockStatus === "out_of_stock" || (typeof product.inventory === "number" && product.inventory <= 0)) {
+        if (product.stockStatus === "out_of_stock" || (typeof product.stock === "number" && product.stock <= 0)) {
             throw new ShopOrderError(`${product.name} is out of stock.`);
         }
         validateOptions(product, item.selectedOptions);
@@ -134,8 +137,8 @@ export function priceShopOrder(input: {
 
     for (const [productId, quantity] of quantityByProduct) {
         const product = catalog[productId]!;
-        if (typeof product.inventory === "number" && quantity > product.inventory) {
-            throw new ShopOrderError(`Only ${product.inventory} of ${product.name} available.`);
+        if (typeof product.stock === "number" && quantity > product.stock) {
+            throw new ShopOrderError(`Only ${product.stock} of ${product.name} available.`);
         }
     }
 

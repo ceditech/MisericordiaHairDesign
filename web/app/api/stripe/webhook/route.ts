@@ -275,7 +275,7 @@ async function handleShopPayment(session: Stripe.Checkout.Session) {
 
   const orderData = orderSnap.data()!;
 
-  // Already paid (or in review): never decrement inventory twice
+  // Already paid (or in review): never decrement stock twice
   if (orderData.status && orderData.status !== "pending_payment") {
     console.log("[Stripe Webhook] Shop order already processed, skipping:", orderId, orderData.status);
     return;
@@ -298,7 +298,7 @@ async function handleShopPayment(session: Stripe.Checkout.Session) {
 
   const batch = adminDb.batch();
 
-  // Decrement inventory for products that track it (shared with the PayPal capture)
+  // Decrement `stock` for products that track it (shared with the PayPal capture)
   await addInventoryDecrements(adminDb, batch, orderData.items);
 
   batch.update(orderRef, {
@@ -311,7 +311,7 @@ async function handleShopPayment(session: Stripe.Checkout.Session) {
 
   await batch.commit();
 
-  console.log("[Stripe Webhook] ✅ Shop order paid and inventory updated:", orderId);
+  console.log("[Stripe Webhook] ✅ Shop order paid and stock updated:", orderId);
 
   // Receipt + owner notification (best effort: never undoes or blocks the payment)
   const emailResult = await sendShopOrderEmails(orderData, orderId);
