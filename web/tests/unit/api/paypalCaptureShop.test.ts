@@ -85,7 +85,7 @@ const shopCall = (over: Record<string, unknown> = {}) =>
 
 beforeEach(() => {
     state.orders = { [ID]: pendingOrder() };
-    state.products = { edge: { inventory: 10 }, gel: { inventory: 5 } };
+    state.products = { edge: { stock: 10 }, gel: { stock: 5 } };
     state.events = {};
     state.updates = [];
     state.captureCalls = [];
@@ -96,7 +96,7 @@ beforeEach(() => {
 });
 
 describe("PayPal capture: shop orders", () => {
-    it("captures, marks the order paid and decrements inventory for every item", async () => {
+    it("captures, marks the order paid and lowers stock for every item", async () => {
         const res = await shopCall();
         expect(res.status).toBe(200);
         expect(await res.json()).toEqual({ status: "paid", orderId: ID });
@@ -105,9 +105,9 @@ describe("PayPal capture: shop orders", () => {
         const orderUpdate = state.updates.find((u) => u.col === "shopOrders")!;
         expect(orderUpdate.data).toMatchObject({ status: "paid", "payment.status": "paid", "payment.paypalOrderId": "PP-1" });
         const stock = state.updates.filter((u) => u.col === "products");
-        expect(stock.map((u) => [u.id, u.data.inventory])).toEqual([
-            ["edge", { increment: -2 }],
-            ["gel", { increment: -1 }],
+        expect(stock.map((u) => [u.id, u.data])).toEqual([
+            ["edge", { stock: { increment: -2 } }],
+            ["gel", { stock: { increment: -1 } }],
         ]);
     });
 
@@ -125,8 +125,8 @@ describe("PayPal capture: shop orders", () => {
         expect(state.emails).toHaveLength(0);
     });
 
-    it("does not touch products that do not track inventory (no negative stock)", async () => {
-        state.products = { edge: { inventory: 10 }, gel: {} };
+    it("does not touch products without a numeric stock field (no negative stock)", async () => {
+        state.products = { edge: { stock: 10 }, gel: { inventory: 5 } };
         await shopCall();
         const stock = state.updates.filter((u) => u.col === "products");
         expect(stock.map((u) => u.id)).toEqual(["edge"]);

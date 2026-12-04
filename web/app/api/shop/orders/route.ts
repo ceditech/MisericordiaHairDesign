@@ -46,7 +46,7 @@ async function loadCatalog(productIds: string[]): Promise<Record<string, Catalog
                 name: typeof d.name === "string" ? d.name : "Product",
                 priceCents: d.priceCents,
                 stockStatus: typeof d.stockStatus === "string" ? d.stockStatus : undefined,
-                inventory: typeof d.inventory === "number" ? d.inventory : undefined,
+                stock: typeof d.stock === "number" ? d.stock : undefined,
                 variants: Array.isArray(d.variants) ? d.variants : undefined,
             };
             return [id, product] as const;

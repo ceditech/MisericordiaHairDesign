@@ -59,6 +59,10 @@ vi.mock("@/src/lib/email/templates/receiptTemplate", () => ({ generateElegantRec
 vi.mock("@/src/lib/affiliate/affiliateTracker", () => ({ processAffiliateConversion: async () => {} }));
 
 import { POST } from "@/app/api/stripe/webhook/route";
+import type { ProductWrite } from "@/src/lib/firebase/owner/shop";
+
+/** A product as the owner dashboard saves it (typed, so a renamed dashboard field fails the typecheck). */
+const dashboardProduct = (stock: number) => ({ id: "edge", name: "Edge Control", priceCents: 1500, stock }) satisfies ProductWrite;
 
 const session = (over: Record<string, unknown> = {}) => ({
     id: "cs_1",
@@ -98,7 +102,7 @@ beforeEach(() => {
     process.env.STRIPE_WEBHOOK_SECRET = "whsec_test";
     state.drafts = { d1: draft() };
     state.orders = { shop_1: order() };
-    state.products = { edge: { inventory: 10 } };
+    state.products = { edge: dashboardProduct(10) };
     state.events = {};
     state.writes = [];
     state.emails = [];
@@ -194,11 +198,23 @@ describe("Stripe webhook: bookings", () => {
 });
 
 describe("Stripe webhook: shop orders", () => {
-    it("marks a verified order paid and decrements inventory", async () => {
+    it("marks a verified order paid and lowers the stock the dashboard shows", async () => {
         const res = await sendEvent(shopSession());
         expect(res.status).toBe(200);
         expect(wrote("shopOrders")[0].data).toMatchObject({ status: "paid", "payment.status": "paid", "payment.stripeSessionId": "cs_1" });
-        expect(wrote("products").map((w) => [w.id, w.data.inventory])).toEqual([["edge", { increment: -2 }]]);
+        expect(wrote("products").map((w) => [w.id, w.data])).toEqual([["edge", { stock: { increment: -2 } }]]);
+    });
+
+    it("marks the order paid but leaves a product without a numeric stock field untouched", async () => {
+        const products = [{ name: "Edge Control" }, { inventory: 10 }, { stock: "10" }, { stock: null }];
+        for (const [i, product] of products.entries()) {
+            state.orders.shop_1 = order();
+            state.products = { edge: product };
+            state.writes = [];
+            await sendEvent(shopSession(), `evt_untracked_${i}`);
+            expect(wrote("shopOrders")[0].data).toMatchObject({ status: "paid" });
+            expect(wrote("products")).toHaveLength(0);
+        }
     });
 
     it("emails the customer and the owner once the order is paid, and records the email status", async () => {
@@ -222,7 +238,7 @@ describe("Stripe webhook: shop orders", () => {
         expect(state.emails).toHaveLength(0);
     });
 
-    it("holds the order for review and leaves inventory alone when the amount differs", async () => {
+    it("holds the order for review and leaves stock alone when the amount differs", async () => {
         await sendEvent(shopSession({ amount_total: 1 }));
         expect(wrote("shopOrders")[0].data).toMatchObject({ status: "payment_review" });
         expect(wrote("products")).toHaveLength(0);
@@ -234,7 +250,7 @@ describe("Stripe webhook: shop orders", () => {
         expect(wrote("products")).toHaveLength(0);
     });
 
-    it("does not decrement inventory again for an order that is already paid", async () => {
+    it("does not lower stock again for an order that is already paid", async () => {
         state.orders.shop_1 = order({ status: "paid" });
         await sendEvent(shopSession(), "evt_2");
         expect(state.writes.filter((w) => w.col !== "paymentEvents")).toHaveLength(0);
