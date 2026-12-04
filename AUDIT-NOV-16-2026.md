@@ -354,7 +354,7 @@ Surgical, behavior-preserving, test-backed (characterization tests first):
 
 ---
 
-## Progress tracker (updated 2 December 2026)
+## Progress tracker (updated 3 December 2026)
 
 Single source of truth for what is merged. Branch: `feature/misericordia-hd` (all work through PR #74). Next session: read `claudehandoff.md` first.
 
@@ -438,7 +438,8 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #77 | Release: Gmail callback redirect fix and release docs (into `main`) |
 | #78 | Reminders look up tomorrow in the format the booking page saves ("December 4, 2026") as well as yyyy-MM-dd |
 | #79 | Release: reminders match the booking date format (into `main`) |
-| (this PR) | Docs: reminders scheduler live and proven, runbook command sends a body |
+| #80 | Docs: reminders scheduler live and proven, runbook command sends a body |
+| (this PR) | Docs: section 6D done (dashboard upload proven, 23 legacy draft passwords removed) |
 
 ### Open items
 

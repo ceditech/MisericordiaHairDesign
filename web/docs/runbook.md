@@ -98,11 +98,29 @@ To go back to test money, restore the previous versions and `"sandbox"`.
 
 ## Clean up legacy draft passwords
 
-Older booking drafts may contain a `password` field. The rules now reject it for new drafts.
+Older booking drafts may contain a `password` field. The rules now reject it for new drafts. Done on the live project on 3 Dec 2026 (23 drafts cleaned); repeat only if a count below is not 0.
+
+With `.env.local` pointing at the project and a service account key:
 
 ```bash
 npx tsx scripts/scrub-draft-passwords.ts           # dry run: lists what would change
 npx tsx scripts/scrub-draft-passwords.ts --apply   # removes the fields
+```
+
+Without a key on the machine, use your `gcloud` login and the Firestore REST API. Count first (no values are read):
+
+```bash
+T=$(gcloud auth print-access-token)
+curl -s -X POST -H "Authorization: Bearer $T" -H "Content-Type: application/json" \
+  "https://firestore.googleapis.com/v1/projects/misericordiahairdesign/databases/(default)/documents:runAggregationQuery" \
+  -d '{"structuredAggregationQuery":{"structuredQuery":{"from":[{"collectionId":"bookingDrafts"}],"where":{"unaryFilter":{"op":"IS_NOT_NULL","field":{"fieldPath":"password"}}}},"aggregations":[{"alias":"n","count":{}}]}}'
+```
+
+Then, for each affected document id, remove only the two fields (the update mask names them; an empty body deletes them):
+
+```bash
+curl -s -X PATCH -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d '{"fields":{}}' \
+  "https://firestore.googleapis.com/v1/projects/misericordiahairdesign/databases/(default)/documents/bookingDrafts/DOC_ID?updateMask.fieldPaths=password&updateMask.fieldPaths=createAccount&currentDocument.exists=true"
 ```
 
 ## Presets not showing owner edits
