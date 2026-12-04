@@ -31,7 +31,7 @@ npm run firebase:emulators   # auth 9099, firestore 8080, storage 9199, UI
 npm run dev                  # http://localhost:3000
 ```
 
-4. Seed the catalog (styles, presets, add-ons) into the project your `.env.local` points to: `npx tsx scripts/migrate-all.ts`. `scripts/run-seed.ts` seeds dashboard sample data. Read a script before running it against a real project.
+4. Seed the catalog (styles, presets, add-ons) into the project your `.env.local` points to: `npx tsx scripts/migrate-all.ts`. Read a script before running it against a real project.
 
 ## Checks
 
