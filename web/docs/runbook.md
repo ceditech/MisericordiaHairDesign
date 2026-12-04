@@ -92,7 +92,8 @@ The rules are in git (`firestore.rules`, `storage.rules`).
 2. **PayPal**: in the PayPal developer dashboard create or open the **Live** app and copy its client ID and secret.
 3. Add new versions of the secrets `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` (`npx firebase-tools apphosting:secrets:set NAME --project misericordiahairdesign`).
 4. In `apphosting.yaml` bump those four `@version` numbers, set `PAYPAL_MODE` to `"live"` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` to the `pk_live_` key. A test fails if PayPal's mode and the Stripe key disagree.
-5. Roll out, then make one real booking with each provider and confirm the booking, the emails and the payment in each dashboard.
+5. Check stock in Owner → Inventory. A product with a **Stock Quantity** number is tracked: each paid order lowers it, and at 0 the shop refuses it as out of stock (an order for more than what is left is refused too). A product with no number saved is not tracked and never runs out (the dashboard shows it as "0 in stock" anyway). Set a real number on every product you want counted.
+6. Roll out, then make one real booking with each provider and confirm the booking, the emails and the payment in each dashboard.
 
 To go back to test money, restore the previous versions and `"sandbox"`.
 
