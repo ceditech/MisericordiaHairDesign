@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-// ---- Fakes for firebase-admin, email and seeding (hoisted before imports) ----
+// ---- Fakes for firebase-admin and email (hoisted before imports) ----
 const state = vi.hoisted(() => ({
     tokens: {} as Record<string, { uid: string; email?: string; email_verified?: boolean }>,
     users: {} as Record<string, { role?: string } | undefined>,
@@ -12,7 +12,6 @@ const state = vi.hoisted(() => ({
     bookingUpdates: [] as Array<{ id: string; data: Record<string, unknown> }>,
     emails: [] as Array<{ to: string; bodyHtml?: string }>,
     resetUrls: [] as string[],
-    seedCalls: 0,
 }));
 
 vi.mock("@/src/lib/firebase/admin", () => {
@@ -58,11 +57,7 @@ vi.mock("@/src/lib/email/EmailManager", () => ({
 vi.mock("@/src/lib/email/templates/receiptTemplate", () => ({
     generateElegantReceiptEmail: () => "<p>receipt</p>",
 }));
-vi.mock("@/src/lib/db/seed-dashboard", () => ({
-    seedDashboardData: async () => { state.seedCalls++; return { styles: 1 }; },
-}));
 
-import { POST as seedPOST } from "@/app/api/admin/seed/route";
 import { POST as reactivatePOST } from "@/app/api/admin/bookings/reactivate/route";
 import { POST as addAssistantPOST } from "@/app/api/admin/add-assistant/route";
 
@@ -99,30 +94,10 @@ beforeEach(() => {
     state.userWrites = [];
     state.bookingUpdates = [];
     state.emails = [];
-    state.seedCalls = 0;
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "info").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
-});
-
-describe("POST /api/admin/seed (super admin only)", () => {
-    it("401 without a token; seeding does not run", async () => {
-        expect((await call(seedPOST)).status).toBe(401);
-        expect(state.seedCalls).toBe(0);
-    });
-    it("403 for owner, assistant and client; seeding does not run", async () => {
-        for (const token of ["owner-t", "asst-t", "client-t"]) {
-            expect((await call(seedPOST, { token })).status).toBe(403);
-        }
-        expect(state.seedCalls).toBe(0);
-    });
-    it("200 for the super admin and seeds once", async () => {
-        const res = await call(seedPOST, { token: "super-t" });
-        expect(res.status).toBe(200);
-        expect(await res.json()).toEqual({ success: true, results: { styles: 1 } });
-        expect(state.seedCalls).toBe(1);
-    });
 });
 
 describe("POST /api/admin/bookings/reactivate (staff)", () => {

@@ -441,7 +441,10 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #80 | Docs: reminders scheduler live and proven, runbook command sends a body |
 | #81 | Docs: section 6D done (dashboard upload proven, 23 legacy draft passwords removed) |
 | #82 | Docs: both test orders refunded and marked `refunded`; dashboard refund button and stock-field bug noted |
-| (this PR) | Shop stock uses one field, `stock` (the one the dashboard saves): paid orders lower it and out-of-stock checks read it (was `inventory`, which no product has) |
+| #83 | Shop stock uses one field, `stock` (the one the dashboard saves): paid orders lower it and out-of-stock checks read it (was `inventory`, which no product has) |
+| #84 | Release: stock field fix and section 6D docs (into `main`); rolled out as `build-2026-12-04-001` |
+| #85 | Docs: stock fix release verified live (smoke test, stock limit enforced) |
+| (this PR) | Remove demo-data injection (dashboard "Inject Seed Samples", `POST /api/admin/seed`, seeder and script); guard test; demo-data removal planned |
 
 ### Open items
 

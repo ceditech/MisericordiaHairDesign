@@ -15,8 +15,7 @@ import {
     Zap,
     MoreHorizontal,
     Bell,
-    Settings,
-    Database
+    Settings
 } from "lucide-react";
 import Link from "next/link";
 import { 
@@ -152,7 +151,6 @@ export default function StitchOverview() {
     const { count: newClientsCount, loading: customersLoading } = useNewClientsCount(showSeedData);
     const { conversionRate, loading: conversionLoading } = useConversionMetrics(showSeedData);
     const { metrics: affiliateMetrics, loading: affiliateLoading } = useAffiliateMetrics();
-    const [seeding, setSeeding] = useState(false);
     const [sendingReminders, setSendingReminders] = useState(false);
     const [showExportMenu, setShowExportMenu] = useState(false);
     const [showDevMenu, setShowDevMenu] = useState(false);
@@ -226,23 +224,6 @@ export default function StitchOverview() {
         { name: 'Salon Services', value: stats.serviceRevenue, color: '#9F2D5C' },
         { name: 'Product Sales', value: stats.shopRevenue, color: '#B8326A' },
     ];
-
-    const runSeed = async () => {
-        setSeeding(true);
-        try {
-            const res = await authFetch("/api/admin/seed", { method: "POST" });
-            const data = await res.json();
-            if (data.success) {
-                alert("Success! Dashboard populated with historical data.");
-            } else {
-                alert("Seeding failed check console");
-            }
-        } catch (e) {
-            console.error(e);
-        } finally {
-            setSeeding(false);
-        }
-    };
 
     const runReminders = async () => {
         setSendingReminders(true);
@@ -337,14 +318,6 @@ export default function StitchOverview() {
                             {showDevMenu && (
                                 <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-850 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-800 p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
                                     <div className="px-3 py-2 text-xs font-black text-slate-400 uppercase tracking-widest mb-1 border-b border-slate-100 dark:border-slate-800">Developer Tools</div>
-                                    <button 
-                                        onClick={runSeed}
-                                        disabled={seeding}
-                                        className="w-full text-left px-3 py-3 text-sm font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors rounded-xl flex items-center gap-2 disabled:opacity-50"
-                                    >
-                                        <Database size={16} className="text-amber-500" />
-                                        {seeding ? "Seeding..." : "Inject Seed Samples"}
-                                    </button>
                                     <label className="w-full flex items-center justify-between px-3 py-3 text-sm font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors rounded-xl cursor-pointer">
                                         <div className="flex items-center gap-2">
                                             <Zap size={16} className="text-purple-500" />
