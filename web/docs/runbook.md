@@ -60,6 +60,31 @@ The rules are in git (`firestore.rules`, `storage.rules`).
 
 `.firebaserc` maps `default` and `prod` to the one project `misericordiahairdesign`, so `firebase:deploy:dev` and `firebase:deploy:prod` hit the same project. There is no separate dev project.
 
+## Back up or restore Firestore
+
+There are no scheduled backups yet (point-in-time recovery off, version retention 1 hour). Before any bulk change to live data, export the affected collections to the private bucket `gs://misericordiahairdesign-backups` (US multi-region, public access prevention enforced, uniform bucket-level access; only the project's owners, editors and viewers can read it). It is a Google Cloud bucket: find it in the Google Cloud console under Cloud Storage → Buckets, not on the Firebase Storage page. Do not add it to Firebase Storage, which would put it under the app's Storage rules.
+
+Export, naming the folder by date and reason, then wait for `operationState: SUCCESSFUL` and check `progressDocuments.completedWork` is the number you expect:
+
+```bash
+gcloud firestore export gs://misericordiahairdesign-backups/YYYY-MM-DD-reason --collection-ids=bookings,shopOrders,customers --project misericordiahairdesign
+gcloud firestore operations describe OPERATION_NAME --project misericordiahairdesign
+```
+
+Leave out `--collection-ids` to export every collection.
+
+Restore. The import writes every exported document back, overwriting live documents with the same id; documents created after the export are left as they are:
+
+```bash
+gcloud firestore import gs://misericordiahairdesign-backups/YYYY-MM-DD-reason --collection-ids=bookings,shopOrders,customers --project misericordiahairdesign
+```
+
+Exports so far:
+
+- `2026-12-05-pre-demo-cleanup`: `bookings`, `shopOrders`, `customers` (1,885 documents) just before the 1,864 demo records were deleted. Importing it brings the demo records back.
+
+For a bulk delete: export first, then a read-only dry run that lists the exact ids, then delete only those ids (each with an `exists` precondition), then recount.
+
 ## Schedule appointment reminders
 
 `POST /api/admin/reminders` emails clients with a confirmed booking tomorrow and marks it `reminderSent`.

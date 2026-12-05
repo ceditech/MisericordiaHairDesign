@@ -444,7 +444,9 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #83 | Shop stock uses one field, `stock` (the one the dashboard saves): paid orders lower it and out-of-stock checks read it (was `inventory`, which no product has) |
 | #84 | Release: stock field fix and section 6D docs (into `main`); rolled out as `build-2026-12-04-001` |
 | #85 | Docs: stock fix release verified live (smoke test, stock limit enforced) |
-| (this PR) | Remove demo-data injection (dashboard "Inject Seed Samples", `POST /api/admin/seed`, seeder and script); guard test; demo-data removal planned |
+| #86 | Remove demo-data injection (dashboard "Inject Seed Samples", `POST /api/admin/seed`, seeder and script); guard test; demo-data removal planned |
+| #87 | Release: demo-data injection removal and docs #85 (into `main`); rolled out as `build-2026-12-05-001` |
+| (this PR) | Docs: live demo data removed (backup export, 1,864 records deleted, dashboard checked); Firestore backup and restore in the runbook |
 
 ### Open items
 
