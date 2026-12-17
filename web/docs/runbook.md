@@ -62,7 +62,50 @@ The rules are in git (`firestore.rules`, `storage.rules`).
 
 ## Back up or restore Firestore
 
-There are no scheduled backups yet (point-in-time recovery off, version retention 1 hour). Before any bulk change to live data, export the affected collections to the private bucket `gs://misericordiahairdesign-backups` (US multi-region, public access prevention enforced, uniform bucket-level access; only the project's owners, editors and viewers can read it). It is a Google Cloud bucket: find it in the Google Cloud console under Cloud Storage → Buckets, not on the Firebase Storage page. Do not add it to Firebase Storage, which would put it under the app's Storage rules.
+The `(default)` database (location `nam5`) has had these since 17 Dec 2026:
+
+| Protection | Setting | Covers |
+|---|---|---|
+| Delete protection | enabled | The database cannot be deleted until it is switched off |
+| Point-in-time recovery | enabled, 7 days, one version per minute | A bad edit or delete noticed within a week (history starts 17 Dec 2026 18:28 UTC) |
+| Daily backup | kept 14 days | Problems noticed after the 7-day window |
+| Weekly backup (Sunday) | kept 14 weeks | Older problems |
+
+Check them (read-only):
+
+```bash
+npx firebase-tools firestore:databases:get "(default)" --project misericordiahairdesign
+npx firebase-tools firestore:backups:schedules:list --database "(default)" --project misericordiahairdesign
+npx firebase-tools firestore:backups:list --project misericordiahairdesign
+```
+
+**Not covered:** Authentication accounts, uploaded files in Firebase Storage, secrets and security rules (rules are in git). TTL policies are not part of a backup.
+
+### Recover lost or damaged records
+
+Never import over live data without first checking what the export contains. A restore cannot overwrite `(default)`: it always creates a new database. Recovery therefore means "export the good records, import them into `(default)`". These need `gcloud` signed in (`gcloud auth login`). **Not yet tested end to end** (restore drill pending).
+
+Within 7 days, export straight from point-in-time recovery (the time must be a whole minute, UTC):
+
+```bash
+gcloud firestore export gs://misericordiahairdesign-backups/YYYY-MM-DD-recovery --snapshot-time=YYYY-MM-DDTHH:MM:00Z --collection-ids=bookings --project misericordiahairdesign
+```
+
+Older than 7 days, restore a backup into a temporary database, export from it, then delete it:
+
+```bash
+npx firebase-tools firestore:databases:restore --backup BACKUP_NAME --database restore-temp --project misericordiahairdesign
+gcloud firestore export gs://misericordiahairdesign-backups/YYYY-MM-DD-recovery --database=restore-temp --collection-ids=bookings --project misericordiahairdesign
+npx firebase-tools firestore:databases:delete restore-temp --project misericordiahairdesign
+```
+
+Then import the folder with the `gcloud firestore import` command below.
+
+To switch a protection off: `firestore:databases:update "(default)" --delete-protection DISABLED` or `--point-in-time-recovery DISABLED`, and `firestore:backups:schedules:delete SCHEDULE_NAME`.
+
+### Manual export before a bulk change
+
+Before any bulk change to live data, also export the affected collections to the private bucket `gs://misericordiahairdesign-backups` (US multi-region, public access prevention enforced, uniform bucket-level access; only the project's owners, editors and viewers can read it). It is a Google Cloud bucket: find it in the Google Cloud console under Cloud Storage → Buckets, not on the Firebase Storage page. Do not add it to Firebase Storage, which would put it under the app's Storage rules.
 
 Export, naming the folder by date and reason, then wait for `operationState: SUCCESSFUL` and check `progressDocuments.completedWork` is the number you expect:
 
