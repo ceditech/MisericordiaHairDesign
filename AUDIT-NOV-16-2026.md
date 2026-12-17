@@ -356,7 +356,7 @@ Surgical, behavior-preserving, test-backed (characterization tests first):
 
 ## Progress tracker (updated 17 December 2026)
 
-Single source of truth for what is merged. Branch: `feature/misericordia-hd` (all work through PR #90). Next session: read `claudehandoff.md` first.
+Single source of truth for what is merged. Branch: `feature/misericordia-hd` (all work through PR #91). Next session: read `claudehandoff.md` first.
 
 ### Phase status
 
@@ -449,7 +449,8 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #88 | Docs: live demo data removed (backup export, 1,864 records deleted, dashboard checked); Firestore backup and restore in the runbook |
 | #89 | Remove the dashboard's "Show Seed Data" switch and the `includeSeedData` filters (the flagged records are gone); guard test. Also CI: the `rules` job uses Java 25 (`firebase-tools` dropped Java 21; the job had failed on every run since the new release) |
 | #90 | Release: seed switch removal and docs #88 (into `main`); rolled out 17 Dec 2026 |
-| (this PR) | Docs: #90 rollout recorded and smoke-tested |
+| #91 | Docs: #90 rollout recorded and smoke-tested |
+| (this PR) | Firestore backups turned on (delete protection, point-in-time recovery, daily and weekly schedules); recovery steps in the runbook; Auto-fix rule in the handoff |
 
 ### Open items
 
