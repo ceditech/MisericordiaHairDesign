@@ -23,6 +23,7 @@ import {
     Loader2,
 } from "lucide-react";
 import { AppImage } from "@/components/ui/AppImage";
+import { RefundOrderButton, type RefundedStatus } from "./RefundOrderButton";
 
 type Order = {
     id: string;
@@ -34,6 +35,7 @@ type Order = {
     total?: number;
     items?: Array<{ name?: string; quantity?: number; price?: number; priceCents?: number; imageUrl?: string }>;
     paymentMethod?: string;
+    payment?: { status?: string; provider?: string };
     createdAt?: TimeValue;
 };
 
@@ -47,6 +49,7 @@ function formatCurrency(cents?: number, flat?: number): string {
 
 function statusBadge(status?: string, fulfillment?: string) {
     const s = (fulfillment || status || "").toLowerCase();
+    if (s === "refund_pending") return { label: "Refund pending", cls: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" };
     if (s.includes("refund")) return { label: "Refunded", cls: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" };
     if (s.includes("fulfill") || s === "completed" || s === "delivered") return { label: "Fulfilled", cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400" };
     if (s === "paid" || s === "succeeded") return { label: "Paid", cls: "bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-900/30 dark:text-fuchsia-300" };
@@ -108,6 +111,10 @@ export default function StitchSales() {
         } finally {
             setActionLoading(false);
         }
+    };
+
+    const handleRefunded = (status: RefundedStatus) => {
+        setSelectedOrder(prev => prev ? { ...prev, status, fulfillmentStatus: status, payment: { ...prev.payment, status } } : prev);
     };
 
     if (loading) {
@@ -302,27 +309,21 @@ export default function StitchSales() {
                             <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Order Action</p>
                             <div className="grid grid-cols-2 gap-3">
                                 <button
-                                    disabled={actionLoading}
+                                    disabled={actionLoading || selectedOrder.payment?.status?.startsWith("refund")}
                                     onClick={() => handleAction(selectedOrder.id, "paid", "ready")}
                                     className="flex items-center justify-center gap-1.5 py-3 rounded-2xl bg-[#ffd9e4] dark:bg-fuchsia-900/30 text-fuchsia-800 dark:text-fuchsia-300 text-xs font-extrabold hover:bg-fuchsia-200 transition-all active:scale-95 disabled:opacity-50"
                                 >
                                     <Clock size={14} /> Mark Ready
                                 </button>
                                 <button
-                                    disabled={actionLoading}
+                                    disabled={actionLoading || selectedOrder.payment?.status?.startsWith("refund")}
                                     onClick={() => handleAction(selectedOrder.id, "completed", "fulfilled")}
                                     className="flex items-center justify-center gap-1.5 py-3 rounded-2xl bg-[#6b38d4] text-white text-xs font-extrabold shadow-lg shadow-[#6b38d4]/20 hover:translate-y-[-1px] transition-all active:scale-95 disabled:opacity-50"
                                 >
                                     {actionLoading ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />} Fulfilled
                                 </button>
                             </div>
-                            <button
-                                disabled={actionLoading}
-                                onClick={() => handleAction(selectedOrder.id, "refunded", "refunded")}
-                                className="w-full py-3 text-xs font-bold text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-2xl transition-all flex items-center justify-center gap-1.5"
-                            >
-                                <RotateCcw size={14} /> Initiate Refund
-                            </button>
+                            <RefundOrderButton key={selectedOrder.id} order={selectedOrder} onRefunded={handleRefunded} />
                         </div>
 
                         {/* Timeline */}
