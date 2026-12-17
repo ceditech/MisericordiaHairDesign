@@ -14,8 +14,7 @@ import {
     Briefcase,
     Zap,
     MoreHorizontal,
-    Bell,
-    Settings
+    Bell
 } from "lucide-react";
 import Link from "next/link";
 import { 
@@ -142,18 +141,16 @@ const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?:
 };
 
 export default function StitchOverview() {
-    const { user, profile, isSuperAdmin } = useAuth();
-    const [showSeedData, setShowSeedData] = useState(false);
-    
-    const { metrics, loading: salesLoading, bookings, orders } = useAggregateSales(showSeedData);
-    const { chartData, loading: trendsLoading } = useBusinessTrends(6, showSeedData);
-    const { topServices, topProducts, loading: performersLoading } = useTopPerformers(showSeedData);
-    const { count: newClientsCount, loading: customersLoading } = useNewClientsCount(showSeedData);
-    const { conversionRate, loading: conversionLoading } = useConversionMetrics(showSeedData);
+    const { user, profile } = useAuth();
+
+    const { metrics, loading: salesLoading, bookings, orders } = useAggregateSales();
+    const { chartData, loading: trendsLoading } = useBusinessTrends(6);
+    const { topServices, topProducts, loading: performersLoading } = useTopPerformers();
+    const { count: newClientsCount, loading: customersLoading } = useNewClientsCount();
+    const { conversionRate, loading: conversionLoading } = useConversionMetrics();
     const { metrics: affiliateMetrics, loading: affiliateLoading } = useAffiliateMetrics();
     const [sendingReminders, setSendingReminders] = useState(false);
     const [showExportMenu, setShowExportMenu] = useState(false);
-    const [showDevMenu, setShowDevMenu] = useState(false);
 
     const [styles, setStyles] = useState<OverviewStyle[]>([]);
     const [products, setProducts] = useState<OverviewProduct[]>([]);
@@ -306,40 +303,9 @@ export default function StitchOverview() {
                     <p className="text-slate-500 font-medium">Welcome back, <span className="font-bold text-slate-900 dark:text-white">{profile?.name || user?.displayName || user?.email?.split('@')[0] || "Admin"}</span>. Here&apos;s what&apos;s happening at the studio.</p>
                 </div>
                 <div className="flex items-center gap-3 relative">
-                    {isSuperAdmin && (
-                        <div className="relative">
-                            <button 
-                                onClick={() => { setShowDevMenu(!showDevMenu); setShowExportMenu(false); }}
-                                className="px-4 py-3 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold rounded-2xl flex items-center justify-center hover:bg-slate-200 transition-all"
-                                title="Developer Options"
-                            >
-                                <Settings size={18} />
-                            </button>
-                            {showDevMenu && (
-                                <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-850 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-800 p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-                                    <div className="px-3 py-2 text-xs font-black text-slate-400 uppercase tracking-widest mb-1 border-b border-slate-100 dark:border-slate-800">Developer Tools</div>
-                                    <label className="w-full flex items-center justify-between px-3 py-3 text-sm font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors rounded-xl cursor-pointer">
-                                        <div className="flex items-center gap-2">
-                                            <Zap size={16} className="text-purple-500" />
-                                            Show Seed Data
-                                        </div>
-                                        <div className={`w-10 h-6 rounded-full p-1 transition-colors ${showSeedData ? 'bg-purple-500' : 'bg-slate-200 dark:bg-slate-700'}`}>
-                                            <div className={`w-4 h-4 rounded-full bg-white transition-transform ${showSeedData ? 'translate-x-4' : 'translate-x-0'}`} />
-                                        </div>
-                                        <input 
-                                            type="checkbox" 
-                                            className="hidden" 
-                                            checked={showSeedData} 
-                                            onChange={(e) => setShowSeedData(e.target.checked)} 
-                                        />
-                                    </label>
-                                </div>
-                            )}
-                        </div>
-                    )}
                     <div className="relative">
-                        <button 
-                            onClick={() => { setShowExportMenu(!showExportMenu); setShowDevMenu(false); }}
+                        <button
+                            onClick={() => setShowExportMenu(!showExportMenu)}
                             className="px-6 py-3 bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold rounded-2xl flex items-center gap-2 hover:opacity-90 transition-all shadow-lg shadow-slate-200 dark:shadow-none"
                         >
                             <Download size={18} /> Export Report

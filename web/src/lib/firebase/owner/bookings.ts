@@ -6,17 +6,13 @@ const db = getDb();
 
 // --- Bookings ---
 
-export function subscribeToBookings(callback: (bookings: OwnerBooking[]) => void, limitCount?: number, includeSeedData?: boolean) {
+export function subscribeToBookings(callback: (bookings: OwnerBooking[]) => void, limitCount?: number) {
     let q = query(collection(db, "bookings"), orderBy("createdAt", "desc"));
     if (limitCount) {
         q = query(collection(db, "bookings"), orderBy("createdAt", "desc"), limit(limitCount));
     }
     return onSnapshot(q, (snapshot) => {
-        let bookings = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as OwnerBooking);
-        if (!includeSeedData) {
-            bookings = bookings.filter((b) => !b.isSeedData);
-        }
-        callback(bookings);
+        callback(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as OwnerBooking));
     }, (error) => {
         console.error("Error subscribing to bookings:", error);
     });
@@ -25,14 +21,10 @@ export function subscribeToBookings(callback: (bookings: OwnerBooking[]) => void
 /**
  * Subscribe to booking drafts for conversion calculation.
  */
-export function subscribeToBookingDrafts(callback: (drafts: OwnerBookingDraft[]) => void, includeSeedData?: boolean) {
+export function subscribeToBookingDrafts(callback: (drafts: OwnerBookingDraft[]) => void) {
     const q = query(collection(db, "bookingDrafts"));
     return onSnapshot(q, (snapshot) => {
-        let drafts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as OwnerBookingDraft);
-        if (!includeSeedData) {
-            drafts = drafts.filter((d) => !d.isSeedData);
-        }
-        callback(drafts);
+        callback(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as OwnerBookingDraft));
     }, (error) => {
         console.error("Error subscribing to drafts:", error);
     });
