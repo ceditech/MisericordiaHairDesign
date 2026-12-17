@@ -73,6 +73,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          # firebase-tools (run unpinned by `npm run test:rules`) refuses Java older than 25.
+          java-version: 25
       - run: npm ci
       - run: npm run test:rules
