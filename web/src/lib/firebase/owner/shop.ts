@@ -51,17 +51,13 @@ export async function deleteProduct(productId: string) {
 
 // --- Shop Orders ---
 
-export function subscribeToShopOrders(callback: (orders: OwnerShopOrder[]) => void, limitCount?: number, includeSeedData?: boolean) {
+export function subscribeToShopOrders(callback: (orders: OwnerShopOrder[]) => void, limitCount?: number) {
     let q = query(collection(db, "shopOrders"), orderBy("createdAt", "desc"));
     if (limitCount) {
         q = query(collection(db, "shopOrders"), orderBy("createdAt", "desc"), limit(limitCount));
     }
     return onSnapshot(q, (snapshot) => {
-        let orders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as OwnerShopOrder);
-        if (!includeSeedData) {
-            orders = orders.filter((o) => !o.isSeedData);
-        }
-        callback(orders);
+        callback(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as OwnerShopOrder));
     }, (error) => {
         console.error("Error subscribing to shopOrders:", error);
     });

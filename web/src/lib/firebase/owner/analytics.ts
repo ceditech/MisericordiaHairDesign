@@ -22,7 +22,7 @@ const db = getDb();
 
 /**
  * `loading` is true until `markLoaded` is called for the current `key`, so changing the key
- * (for example toggling seed data) starts loading again without setting state in an effect.
+ * (for example the chart period) starts loading again without setting state in an effect.
  */
 function useLoadingFor(key: string) {
     const [loadedKey, setLoadedKey] = useState<string | null>(null);
@@ -34,26 +34,26 @@ function useLoadingFor(key: string) {
 /**
  * Hook to subscribe to all shop orders and bookings, computing aggregated sales metrics.
  */
-export function useAggregateSales(includeSeedData?: boolean) {
+export function useAggregateSales() {
     const [bookings, setBookings] = useState<OwnerBooking[]>([]);
     const [orders, setOrders] = useState<OwnerShopOrder[]>([]);
-    const [loading, markLoaded] = useLoadingFor(String(includeSeedData));
+    const [loading, markLoaded] = useLoadingFor("sales");
 
     useEffect(() => {
         const unsubBookings = subscribeToBookings((data) => {
             setBookings(data);
             markLoaded();
-        }, undefined, includeSeedData);
+        });
         const unsubOrders = subscribeToShopOrders((data) => {
             setOrders(data);
             markLoaded();
-        }, undefined, includeSeedData);
-        
+        });
+
         return () => {
             unsubBookings();
             unsubOrders();
         };
-    }, [includeSeedData, markLoaded]);
+    }, [markLoaded]);
 
     const metrics = useMemo(() => computeSalesMetrics(bookings, orders), [bookings, orders]);
 
@@ -94,23 +94,23 @@ export function useAffiliateMetrics() {
 /**
  * Hook to compute real-time conversion rate (Bookings / Total Drafts).
  */
-export function useConversionMetrics(includeSeedData?: boolean) {
+export function useConversionMetrics() {
     const [bookings, setBookings] = useState<OwnerBooking[]>([]);
     const [drafts, setDrafts] = useState<OwnerBookingDraft[]>([]);
-    const [loading, markLoaded] = useLoadingFor(String(includeSeedData));
+    const [loading, markLoaded] = useLoadingFor("conversion");
 
     useEffect(() => {
         const unsubB = subscribeToBookings((data) => {
             // A booking is considered a successful conversion if it is NOT cancelled, 
             // OR if it is cancelled but the refund was forfeited (meaning the business kept the revenue).
             setBookings(data.filter(isConvertedBooking));
-        }, undefined, includeSeedData);
+        });
         const unsubD = subscribeToBookingDrafts((data) => {
             setDrafts(data);
             markLoaded();
-        }, includeSeedData);
+        });
         return () => { unsubB(); unsubD(); };
-    }, [includeSeedData, markLoaded]);
+    }, [markLoaded]);
 
     const conversionRate = useMemo(() => computeConversionRate(bookings.length, drafts.length), [bookings, drafts]);
 
@@ -120,16 +120,16 @@ export function useConversionMetrics(includeSeedData?: boolean) {
 /**
  * Hook to compute business trends (bookings over time) for charts.
  */
-export function useBusinessTrends(periodMonths: number = 6, includeSeedData?: boolean) {
+export function useBusinessTrends(periodMonths: number = 6) {
     const [bookings, setBookings] = useState<OwnerBooking[]>([]);
-    const [loading, markLoaded] = useLoadingFor(`${periodMonths}:${includeSeedData}`);
+    const [loading, markLoaded] = useLoadingFor(String(periodMonths));
 
     useEffect(() => {
         return subscribeToBookings((data) => {
             setBookings(data);
             markLoaded();
-        }, undefined, includeSeedData);
-    }, [periodMonths, includeSeedData, markLoaded]);
+        });
+    }, [periodMonths, markLoaded]);
 
     const chartData = useMemo(() => buildBusinessTrends(bookings, periodMonths), [bookings, periodMonths]);
 
@@ -139,26 +139,26 @@ export function useBusinessTrends(periodMonths: number = 6, includeSeedData?: bo
 /**
  * Hook to compute top performing services and products.
  */
-export function useTopPerformers(includeSeedData?: boolean) {
+export function useTopPerformers() {
     const [bookings, setBookings] = useState<OwnerBooking[]>([]);
     const [orders, setOrders] = useState<OwnerShopOrder[]>([]);
-    const [loading, markLoaded] = useLoadingFor(String(includeSeedData));
+    const [loading, markLoaded] = useLoadingFor("performers");
 
     useEffect(() => {
         const unsubBookings = subscribeToBookings((data) => {
             setBookings(data);
             markLoaded();
-        }, undefined, includeSeedData);
+        });
         const unsubOrders = subscribeToShopOrders((data) => {
             setOrders(data);
             markLoaded();
-        }, undefined, includeSeedData);
-        
+        });
+
         return () => {
             unsubBookings();
             unsubOrders();
         };
-    }, [includeSeedData, markLoaded]);
+    }, [markLoaded]);
 
     const topPerformers = useMemo(() => computeTopPerformers(bookings, orders), [bookings, orders]);
 
@@ -185,7 +185,7 @@ export function useCustomersCount() {
 /**
  * Hook to subscribe to new clients (created in the last 30 days).
  */
-export function useNewClientsCount(includeSeedData?: boolean) {
+export function useNewClientsCount() {
     const [count, setCount] = useState(0);
     const [loading, setLoading] = useState(true);
 
@@ -197,8 +197,8 @@ export function useNewClientsCount(includeSeedData?: boolean) {
             // Unique clients from bookings in the last 30 days (keeps the card in sync with the bookings count)
             setCount(countRecentClients(data, thirtyDaysAgo));
             setLoading(false);
-        }, undefined, includeSeedData);
-    }, [includeSeedData]);
+        });
+    }, []);
 
     return { count, loading };
 }

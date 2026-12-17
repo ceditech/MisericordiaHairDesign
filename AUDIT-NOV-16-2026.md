@@ -446,7 +446,8 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #85 | Docs: stock fix release verified live (smoke test, stock limit enforced) |
 | #86 | Remove demo-data injection (dashboard "Inject Seed Samples", `POST /api/admin/seed`, seeder and script); guard test; demo-data removal planned |
 | #87 | Release: demo-data injection removal and docs #85 (into `main`); rolled out as `build-2026-12-05-001` |
-| (this PR) | Docs: live demo data removed (backup export, 1,864 records deleted, dashboard checked); Firestore backup and restore in the runbook |
+| #88 | Docs: live demo data removed (backup export, 1,864 records deleted, dashboard checked); Firestore backup and restore in the runbook |
+| (this PR) | Remove the dashboard's "Show Seed Data" switch and the `includeSeedData` filters (the flagged records are gone); guard test |
 
 ### Open items
 
