@@ -356,7 +356,7 @@ Surgical, behavior-preserving, test-backed (characterization tests first):
 
 ## Progress tracker (updated 17 December 2026)
 
-Single source of truth for what is merged. Branch: `feature/misericordia-hd` (all work through PR #91). Next session: read `claudehandoff.md` first.
+Single source of truth for what is merged. Branch: `feature/misericordia-hd` (all work through PR #92). Next session: read `claudehandoff.md` first.
 
 ### Phase status
 
@@ -450,7 +450,8 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #89 | Remove the dashboard's "Show Seed Data" switch and the `includeSeedData` filters (the flagged records are gone); guard test. Also CI: the `rules` job uses Java 25 (`firebase-tools` dropped Java 21; the job had failed on every run since the new release) |
 | #90 | Release: seed switch removal and docs #88 (into `main`); rolled out 17 Dec 2026 |
 | #91 | Docs: #90 rollout recorded and smoke-tested |
-| (this PR) | Firestore backups turned on (delete protection, point-in-time recovery, daily and weekly schedules); recovery steps in the runbook; Auto-fix rule in the handoff |
+| #92 | Firestore backups turned on (delete protection, point-in-time recovery, daily and weekly schedules); recovery steps in the runbook; Auto-fix rule in the handoff |
+| (this PR) | Shop refunds: the dashboard button refunds through Stripe or PayPal (owner-only route, confirm dialog, optional restock) instead of only marking the order |
 
 ### Open items
 

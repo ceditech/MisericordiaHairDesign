@@ -128,6 +128,18 @@ Exports so far:
 
 For a bulk delete: export first, then a read-only dry run that lists the exact ids, then delete only those ids (each with an `exists` precondition), then recount.
 
+## Refund a shop order
+
+Owner → Shop Sales → open the order → **Refund order** → confirm. The whole payment goes back through Stripe or PayPal and the order is marked refunded. There are no partial refunds here; make those in the provider's dashboard.
+
+- The button shows only for orders the server marked as paid. A refund already made in Stripe or PayPal is detected: pressing the button just records it.
+- **Put items back in stock** is off by default. Leave it off for orders placed before 4 Dec 2026, which never lowered stock.
+- "Refund pending" means the provider has accepted but not finished. Use **Check refund status** later.
+- If it says the refund did not go through, the order is unchanged; the message gives the provider's reason.
+- If it says it could not record the refund, check the payment in Stripe or PayPal **before** trying again.
+
+First check after releasing it: place one sandbox order with each provider, refund both from the dashboard, and confirm the refunds in the Stripe and PayPal sandboxes.
+
 ## Schedule appointment reminders
 
 `POST /api/admin/reminders` emails clients with a confirmed booking tomorrow and marks it `reminderSent`.
