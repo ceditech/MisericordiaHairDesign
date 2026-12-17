@@ -1,5 +1,18 @@
 import { FieldValue, type Firestore, type WriteBatch } from "firebase-admin/firestore";
 
+export type OrderItems = Array<{ productId?: string; quantity?: number }> | undefined;
+
+/** How many of each product an order holds (lines for the same product are added up; bad lines are ignored). */
+export function quantitiesByProduct(items: OrderItems): Map<string, number> {
+    const quantities = new Map<string, number>();
+    for (const item of items ?? []) {
+        if (typeof item.productId === "string" && Number.isInteger(item.quantity) && (item.quantity as number) > 0) {
+            quantities.set(item.productId, (quantities.get(item.productId) ?? 0) + (item.quantity as number));
+        }
+    }
+    return quantities;
+}
+
 /**
  * Adds stock decrements for a paid shop order to a batch.
  *
@@ -13,15 +26,9 @@ import { FieldValue, type Firestore, type WriteBatch } from "firebase-admin/fire
 export async function addInventoryDecrements(
     db: Firestore,
     batch: WriteBatch,
-    items: Array<{ productId?: string; quantity?: number }> | undefined,
+    items: OrderItems,
 ): Promise<void> {
-    const quantities = new Map<string, number>();
-    for (const item of items ?? []) {
-        if (typeof item.productId === "string" && Number.isInteger(item.quantity) && (item.quantity as number) > 0) {
-            quantities.set(item.productId, (quantities.get(item.productId) ?? 0) + (item.quantity as number));
-        }
-    }
-
+    const quantities = quantitiesByProduct(items);
     const refs = [...quantities.keys()].map((id) => db.collection("products").doc(id));
     const snaps = await Promise.all(refs.map((ref) => ref.get()));
     snaps.forEach((snap, i) => {
