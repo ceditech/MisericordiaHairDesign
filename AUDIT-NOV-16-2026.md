@@ -447,7 +447,7 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #86 | Remove demo-data injection (dashboard "Inject Seed Samples", `POST /api/admin/seed`, seeder and script); guard test; demo-data removal planned |
 | #87 | Release: demo-data injection removal and docs #85 (into `main`); rolled out as `build-2026-12-05-001` |
 | #88 | Docs: live demo data removed (backup export, 1,864 records deleted, dashboard checked); Firestore backup and restore in the runbook |
-| (this PR) | Remove the dashboard's "Show Seed Data" switch and the `includeSeedData` filters (the flagged records are gone); guard test |
+| (this PR) | Remove the dashboard's "Show Seed Data" switch and the `includeSeedData` filters (the flagged records are gone); guard test. Also CI: the `rules` job uses Java 25 (`firebase-tools` dropped Java 21; the job had failed on every run since the new release) |
 
 ### Open items
 
