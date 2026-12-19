@@ -83,7 +83,7 @@ npx firebase-tools firestore:backups:list --project misericordiahairdesign
 
 ### Recover lost or damaged records
 
-Never import over live data without first checking what the export contains. A restore cannot overwrite `(default)`: it always creates a new database. Recovery therefore means "export the good records, import them into `(default)`". These need `gcloud` signed in (`gcloud auth login`). **Not yet tested end to end** (restore drill pending).
+Never import over live data without first checking what the export contains. A restore cannot overwrite `(default)`: it always creates a new database. Recovery therefore means "export the good records, import them into `(default)`". These need `gcloud` signed in (`gcloud auth login`). **Restore step tested 19 Dec 2026:** the 18 Dec backup was restored into a new database in about 9 minutes (the new database refuses reads until it finishes) and its data matched the live one. **The export and import into `(default)` is still untested:** rehearse it with `restore-drill` as the target before ever using it on `(default)`. A restored database copies delete protection, so turn it off with `firestore:databases:update` before deleting it.
 
 Within 7 days, export straight from point-in-time recovery (the time must be a whole minute, UTC):
 
