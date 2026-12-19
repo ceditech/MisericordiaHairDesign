@@ -453,7 +453,8 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #92 | Firestore backups turned on (delete protection, point-in-time recovery, daily and weekly schedules); recovery steps in the runbook; Auto-fix rule in the handoff |
 | #93 | Shop refunds: the dashboard button refunds through Stripe or PayPal (owner-only route, confirm dialog, optional restock) instead of only marking the order |
 | #94 | Release: shop refunds and docs #91/#92 (into `main`); rolled out 17 Dec 2026; one Stripe and one PayPal sandbox refund proven 18 Dec |
-| (this PR) | Shop Sales shows the real payment provider (Stripe or PayPal) instead of always "Stripe"; helper `paymentProviderLabel` with tests |
+| (payment label PR) | Shop Sales shows the real payment provider (Stripe or PayPal) instead of always "Stripe"; helper `paymentProviderLabel` with tests |
+| (this PR) | Owner product form: opens filled in for products with only storefront fields, saves without undefined values, shows save and delete errors, "Not tracked" for products with no stock number; new products carry the storefront's required fields |
 
 ### Open items
 
