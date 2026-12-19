@@ -166,7 +166,7 @@ describe("refund route: Stripe", () => {
     it("refunds the whole payment with a repeat-safe key and marks the order refunded", async () => {
         const res = await refund({ orderId: "shop_1", amountCents: 1 });
         expect(res.status).toBe(200);
-        expect(await res.json()).toEqual({ success: true, status: "refunded", restocked: false });
+        expect(await res.json()).toEqual({ success: true, status: "refunded", restocked: false, restockedUnits: 0 });
         // The amount is never taken from the browser: no amount at all means "the full payment".
         expect(state.stripe.created).toEqual([{ params: { payment_intent: "pi_1" }, key: expect.stringMatching(/^shop-refund-shop_1-/) }]);
         expect(state.orders.shop_1).toMatchObject({ status: "refunded", fulfillmentStatus: "refunded" });
@@ -206,13 +206,13 @@ describe("refund route: Stripe", () => {
 
     it("shows a pending refund as pending, then only checks it (never refunds twice)", async () => {
         state.stripe.createResult = { id: "re_1", status: "pending", amount: 3882 };
-        expect(await (await refund({ orderId: "shop_1", restock: true })).json()).toEqual({ success: true, status: "refund_pending", restocked: false });
+        expect(await (await refund({ orderId: "shop_1", restock: true })).json()).toEqual({ success: true, status: "refund_pending", restocked: false, restockedUnits: 0 });
         expect(state.orders.shop_1).toMatchObject({ status: "refund_pending", fulfillmentStatus: "refund_pending" });
         expect(state.products.edge.stock).toBe(10);
 
         // Later the provider settles it: the restock asked for at the start now happens.
         state.stripe.refunds = [{ id: "re_1", status: "succeeded", amount: 3882 }];
-        expect(await (await refund()).json()).toEqual({ success: true, status: "refunded", restocked: true });
+        expect(await (await refund()).json()).toEqual({ success: true, status: "refunded", restocked: true, restockedUnits: 2 });
         expect(state.stripe.created).toHaveLength(1);
         expect(state.products.edge.stock).toBe(12);
     });
@@ -276,5 +276,25 @@ describe("refund route: restocking", () => {
     it("leaves stock alone by default", async () => {
         await refund();
         expect(state.products.edge.stock).toBe(10);
+    });
+
+    it("reports how many units went back, counting only products that keep a stock number", async () => {
+        const body = await (await refund({ orderId: "shop_1", restock: true })).json();
+        // edge x2 is tracked, gel x1 is not.
+        expect(body).toEqual({ success: true, status: "refunded", restocked: true, restockedUnits: 2 });
+        expect(state.orders.shop_1).toMatchObject({ stockRestored: true, stockRestoredUnits: 2 });
+    });
+
+    it("reports zero units, and records that, when no product in the order keeps a stock number", async () => {
+        state.products = { edge: {}, gel: {} };
+        const body = await (await refund({ orderId: "shop_1", restock: true })).json();
+        expect(body).toEqual({ success: true, status: "refunded", restocked: true, restockedUnits: 0 });
+        expect(state.orders.shop_1).toMatchObject({ stockRestored: true, stockRestoredUnits: 0 });
+    });
+
+    it("records no unit count when stock was not asked for", async () => {
+        await refund();
+        expect("stockRestored" in state.orders.shop_1).toBe(false);
+        expect("stockRestoredUnits" in state.orders.shop_1).toBe(false);
     });
 });

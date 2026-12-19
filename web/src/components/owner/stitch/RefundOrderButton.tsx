@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Loader2, RotateCcw } from "lucide-react";
 import { authFetch } from "@/src/lib/http/authFetch";
+import { refundResultMessage } from "@/src/lib/shop/restockMessage";
 
 export type RefundedStatus = "refunded" | "refund_pending";
 
@@ -14,7 +15,7 @@ interface Props {
         total?: number;
         payment?: { status?: string; provider?: string };
     };
-    onRefunded: (status: RefundedStatus) => void;
+    onRefunded: (status: RefundedStatus, message: string) => void;
 }
 
 /**
@@ -48,7 +49,9 @@ export function RefundOrderButton({ order, onRefunded }: Props) {
                 return;
             }
             setConfirming(false);
-            onRefunded(data.status);
+            // A status check on a pending refund has no box, so the owner's choice is unknown there.
+            const choice = paymentStatus === "refund_pending" ? undefined : restock;
+            onRefunded(data.status, refundResultMessage(data, choice));
         } catch {
             setError("Could not reach the server. Check the order before trying again.");
         } finally {

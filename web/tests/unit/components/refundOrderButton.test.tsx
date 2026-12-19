@@ -17,7 +17,7 @@ const reply = (body: unknown, ok = true) => ({ ok, json: async () => body });
 
 beforeEach(() => {
     authFetch.mockReset();
-    authFetch.mockResolvedValue(reply({ success: true, status: "refunded", restocked: false }));
+    authFetch.mockResolvedValue(reply({ success: true, status: "refunded", restocked: false, restockedUnits: 0 }));
 });
 afterEach(cleanup);
 
@@ -50,8 +50,9 @@ describe("RefundOrderButton", () => {
         render(<RefundOrderButton order={order("paid")} onRefunded={onRefunded} />);
         open();
         fireEvent.click(screen.getByRole("checkbox"));
+        authFetch.mockResolvedValue(reply({ success: true, status: "refunded", restocked: true, restockedUnits: 2 }));
         fireEvent.click(screen.getByRole("button", { name: /send refund/i }));
-        await waitFor(() => expect(onRefunded).toHaveBeenCalledWith("refunded"));
+        await waitFor(() => expect(onRefunded).toHaveBeenCalledWith("refunded", "Refunded. 2 items put back in stock."));
         expect(authFetch).toHaveBeenCalledTimes(1);
         const [url, init] = authFetch.mock.calls[0];
         expect(url).toBe("/api/admin/shop-orders/refund");
@@ -74,6 +75,17 @@ describe("RefundOrderButton", () => {
         render(<RefundOrderButton order={order("refund_pending")} onRefunded={onRefunded} />);
         expect(screen.queryByRole("button", { name: /refund order/i })).toBeNull();
         fireEvent.click(screen.getByRole("button", { name: /check refund status/i }));
-        await waitFor(() => expect(onRefunded).toHaveBeenCalledWith("refunded"));
+        // A status check has no restock box: the message claims nothing the server did not report.
+        await waitFor(() => expect(onRefunded).toHaveBeenCalledWith("refunded", "Refunded."));
+    });
+
+    it("tells the owner when the box was left unticked, so stock stays as it was", async () => {
+        const onRefunded = vi.fn();
+        render(<RefundOrderButton order={order("paid")} onRefunded={onRefunded} />);
+        open();
+        fireEvent.click(screen.getByRole("button", { name: /send refund/i }));
+        await waitFor(() =>
+            expect(onRefunded).toHaveBeenCalledWith("refunded", 'Refunded. Stock not changed: "Put items back in stock" was not ticked.'),
+        );
     });
 });
