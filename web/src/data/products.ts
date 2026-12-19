@@ -3,10 +3,14 @@ export interface ProductVariant {
     options: string[];
 }
 
+/** The categories the shop uses. The storefront builds its filter buttons from the categories on products, so the owner form offers only these. */
+export const PRODUCT_CATEGORIES = ['Hair Bundles', 'Braiding Hair', 'Wigs', 'Gels & Edge Control', 'Hair Care', 'Accessories', 'Beauty'] as const;
+export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
+
 export interface Product {
     id: string;
     name: string;
-    category: 'Hair Bundles' | 'Braiding Hair' | 'Wigs' | 'Gels & Edge Control' | 'Hair Care' | 'Accessories' | 'Beauty';
+    category: ProductCategory;
     priceCents: number;
     currency: string;
     images: string[];

@@ -5,6 +5,7 @@ import { subscribeToProducts, upsertProduct, deleteProduct, uploadFile } from "@
 import { ShoppingBag, Plus, Trash2, Edit3, Save, X, Package, DollarSign, TrendingDown, Upload } from "lucide-react";
 import { Drawer } from "@/components/ui/Drawer";
 import { AppImage } from "@/components/ui/AppImage";
+import { PRODUCT_CATEGORIES } from "@/src/data/products";
 import {
     isAvailable,
     isLowStock,
@@ -26,7 +27,7 @@ type Product = ProductDoc;
 const PRODUCT_FIELDS: { label: string; key: keyof ProductFormValues; type: string; placeholder: string }[] = [
     { label: "Product Name *", key: "name", type: "text", placeholder: "e.g. Silk Bonnet" },
     { label: "Description", key: "description", type: "text", placeholder: "Short description..." },
-    { label: "Category", key: "category", type: "text", placeholder: "e.g. Accessories" },
+    { label: "Category", key: "category", type: "select", placeholder: "" },
     { label: "Price ($)", key: "price", type: "number", placeholder: "45" },
     { label: "Stock Quantity", key: "stock", type: "number", placeholder: "20" },
 ];
@@ -209,7 +210,20 @@ export default function StitchInventory() {
                     {PRODUCT_FIELDS.map(f => (
                         <div key={f.key} className="space-y-1.5">
                             <label htmlFor={`product-${f.key}`} className="text-xs font-bold uppercase tracking-widest text-slate-400">{f.label}</label>
-                            {f.key === "description" ? (
+                            {f.key === "category" ? (
+                                <select
+                                    id={`product-${f.key}`}
+                                    className="w-full rounded-2xl py-3.5 px-5 bg-slate-50 dark:bg-slate-800 border-none focus:ring-2 focus:ring-[#6b38d4] text-slate-900 dark:text-white text-sm font-bold"
+                                    value={form.category}
+                                    onChange={e => setForm(v => ({ ...v, category: e.target.value }))}
+                                >
+                                    <option value="">Choose a category</option>
+                                    {PRODUCT_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                                    {form.category && !(PRODUCT_CATEGORIES as readonly string[]).includes(form.category) && (
+                                        <option value={form.category}>{form.category} (not in the list)</option>
+                                    )}
+                                </select>
+                            ) : f.key === "description" ? (
                                 <textarea
                                     id={`product-${f.key}`}
                                     placeholder={f.placeholder}

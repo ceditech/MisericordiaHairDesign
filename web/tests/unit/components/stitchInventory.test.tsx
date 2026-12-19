@@ -41,6 +41,7 @@ const oil = {
 const edge = {
     id: "dedes-edge",
     name: "Edge Control",
+    category: "Gels & Edge Control",
     description: "Old",
     shortDescription: "Holds edges",
     price: 15,
@@ -152,12 +153,14 @@ describe("add product", () => {
         render(<StitchInventory />);
         fireEvent.click(screen.getByRole("button", { name: /^add product$/i }));
         fireEvent.change(field(/product name/i), { target: { value: "Silk Bonnet" } });
+        fireEvent.change(field(/category/i), { target: { value: "Accessories" } });
         fireEvent.change(field(/price/i), { target: { value: "12.5" } });
         fireEvent.click(screen.getAllByRole("button", { name: /add product/i }).at(-1) as HTMLElement);
         await waitFor(() => expect(service.upsertProduct).toHaveBeenCalledTimes(1));
         const sent = service.upsertProduct.mock.calls[0][0] as Record<string, unknown>;
         expect(sent).toMatchObject({
             name: "Silk Bonnet",
+            category: "Accessories",
             priceCents: 1250,
             stock: 10,
             currency: "USD",
@@ -177,5 +180,49 @@ describe("delete", () => {
         fireEvent.click(within(card("Edge Control")).getAllByRole("button").at(-1) as HTMLElement);
         const alert = await screen.findByRole("alert");
         expect(alert.textContent).toMatch(/could not delete/i);
+    });
+});
+
+describe("category", () => {
+    const optionTexts = () => Array.from((field(/category/i) as unknown as HTMLSelectElement).options).map((o) => o.text);
+
+    it("is a pick from the storefront's fixed list, not free text", () => {
+        render(<StitchInventory />);
+        openEdit("Organic Sun-Kissed Body Glimmer Oil");
+        expect(field(/category/i).tagName).toBe("SELECT");
+        expect(optionTexts()).toEqual([
+            "Choose a category", "Hair Bundles", "Braiding Hair", "Wigs", "Gels & Edge Control", "Hair Care", "Accessories", "Beauty",
+        ]);
+        expect(field(/category/i).value).toBe("Beauty");
+    });
+
+    it("saves the category the owner picks", async () => {
+        render(<StitchInventory />);
+        openEdit("Edge Control");
+        fireEvent.change(field(/category/i), { target: { value: "Hair Care" } });
+        save();
+        await waitFor(() => expect(service.upsertProduct).toHaveBeenCalled());
+        expect(service.upsertProduct.mock.calls[0][0]).toMatchObject({ category: "Hair Care" });
+    });
+
+    it("shows an older category that is not in the list, so editing does not change it by accident", async () => {
+        service.products = [{ ...edge, category: "Misc" }];
+        render(<StitchInventory />);
+        openEdit("Edge Control");
+        expect(optionTexts()).toContain("Misc (not in the list)");
+        expect(field(/category/i).value).toBe("Misc");
+        save();
+        await waitFor(() => expect(service.upsertProduct).toHaveBeenCalled());
+        expect(service.upsertProduct.mock.calls[0][0]).toMatchObject({ category: "Misc" });
+    });
+
+    it("must be chosen before a new product is added", async () => {
+        render(<StitchInventory />);
+        fireEvent.click(screen.getByRole("button", { name: /^add product$/i }));
+        fireEvent.change(field(/product name/i), { target: { value: "Silk Bonnet" } });
+        fireEvent.change(field(/price/i), { target: { value: "12.5" } });
+        fireEvent.click(screen.getAllByRole("button", { name: /add product/i }).at(-1) as HTMLElement);
+        expect(await screen.findByText(/choose a category/i, { selector: "p" })).toBeTruthy();
+        expect(service.upsertProduct).not.toHaveBeenCalled();
     });
 });
