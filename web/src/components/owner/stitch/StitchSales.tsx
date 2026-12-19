@@ -25,6 +25,7 @@ import {
 import { AppImage } from "@/components/ui/AppImage";
 import { RefundOrderButton, type RefundedStatus } from "./RefundOrderButton";
 import { paymentProviderLabel } from "@/src/lib/shop/paymentLabel";
+import { orderStockNote } from "@/src/lib/shop/restockMessage";
 
 type Order = {
     id: string;
@@ -37,6 +38,8 @@ type Order = {
     items?: Array<{ name?: string; quantity?: number; price?: number; priceCents?: number; imageUrl?: string }>;
     paymentMethod?: string;
     payment?: { status?: string; provider?: string; stripeSessionId?: string; paypalOrderId?: string };
+    stockRestored?: boolean;
+    stockRestoredUnits?: number;
     createdAt?: TimeValue;
 };
 
@@ -64,6 +67,8 @@ export default function StitchSales() {
     const [tab, setTab] = useState<FilterTab>("all");
     const [search, setSearch] = useState("");
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+    // The sentence about stock shown right after a refund (the saved order says the same later).
+    const [refundNote, setRefundNote] = useState<{ id: string; message: string } | null>(null);
     const [actionLoading, setActionLoading] = useState(false);
 
     useEffect(() => {
@@ -114,9 +119,14 @@ export default function StitchSales() {
         }
     };
 
-    const handleRefunded = (status: RefundedStatus) => {
+    const handleRefunded = (status: RefundedStatus, message: string) => {
+        if (selectedOrder) setRefundNote({ id: selectedOrder.id, message });
         setSelectedOrder(prev => prev ? { ...prev, status, fulfillmentStatus: status, payment: { ...prev.payment, status } } : prev);
     };
+
+    const stockNote = selectedOrder
+        ? (refundNote?.id === selectedOrder.id ? refundNote.message : orderStockNote(selectedOrder))
+        : null;
 
     if (loading) {
         return (
@@ -325,6 +335,7 @@ export default function StitchSales() {
                                 </button>
                             </div>
                             <RefundOrderButton key={selectedOrder.id} order={selectedOrder} onRefunded={handleRefunded} />
+                            {stockNote && <p role="status" className="text-[11px] font-bold text-slate-500 dark:text-slate-400 text-center">{stockNote}</p>}
                         </div>
 
                         {/* Timeline */}

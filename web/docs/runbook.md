@@ -133,7 +133,7 @@ For a bulk delete: export first, then a read-only dry run that lists the exact i
 Owner → Shop Sales → open the order → **Refund order** → confirm. The whole payment goes back through Stripe or PayPal and the order is marked refunded. There are no partial refunds here; make those in the provider's dashboard.
 
 - The button shows only for orders the server marked as paid. A refund already made in Stripe or PayPal is detected: pressing the button just records it.
-- **Put items back in stock** is off by default. Leave it off for orders placed before 4 Dec 2026, which never lowered stock.
+- **Put items back in stock** is off by default and resets for every order. Leave it off for orders placed before 4 Dec 2026, which never lowered stock. After the refund the order panel says what happened to stock: "2 items put back in stock", "Stock not changed" (box not ticked), or "Stock not changed (no stock number kept)" (the product has no Stock Quantity, so it is not tracked). Check the product's count in Inventory too.
 - "Refund pending" means the provider has accepted but not finished. Use **Check refund status** later.
 - If it says the refund did not go through, the order is unchanged; the message gives the provider's reason.
 - If it says it could not record the refund, check the payment in Stripe or PayPal **before** trying again.
