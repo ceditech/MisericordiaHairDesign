@@ -461,7 +461,8 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #100 | Release: refund screen stock message and docs #98 (into `main`); rolled out 18 Dec 2026 (merge commit `d92bb93`) |
 | #101 | Docs: #100 rollout recorded and smoke-tested; restock checks after #100 listed |
 | #102 | Docs: restore drill passed (backup restored into `restore-drill`, counts matched); refund and restock proven by the owner |
-| (this PR) | Docs: `restore-drill` database deleted at the owner's request; `(default)` protections and backups re-checked |
+| #103 | Docs: `restore-drill` database deleted at the owner's request; `(default)` protections and backups re-checked |
+| (this PR) | Owner product form: Category is a pick from the storefront's fixed list (`PRODUCT_CATEGORIES`), required, shown in the list's spelling; older values outside the list stay selectable |
 
 ### Open items
 

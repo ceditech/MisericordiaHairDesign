@@ -10,6 +10,7 @@
  * A product with no `stock` number is "not tracked" (unlimited). Leaving the stock box blank on such a
  * product keeps it that way; a product that tracks stock must keep a number.
  */
+import { PRODUCT_CATEGORIES } from "@/src/data/products";
 import type { ProductWrite } from "@/src/lib/firebase/owner/shop";
 
 export type ProductDoc = {
@@ -41,12 +42,23 @@ export type ProductFormErrors = Partial<Record<keyof ProductFormValues, string>>
 
 const hasNumber = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 
+const inList = (category: string) => (PRODUCT_CATEGORIES as readonly string[]).includes(category);
+
+/**
+ * The list's own spelling of a category (case and spacing fixed), so "hair care" and "Hair Care" are one
+ * filter on the storefront. A value that is not in the list is kept as it is.
+ */
+export function canonicalCategory(value: string | undefined): string {
+    const text = (value ?? "").trim().replace(/\s+/g, " ");
+    return PRODUCT_CATEGORIES.find((c) => c.toLowerCase() === text.toLowerCase()) ?? text;
+}
+
 export function productToForm(p: ProductDoc): ProductFormValues {
     const price = hasNumber(p.priceCents) ? Math.round(p.priceCents) / 100 : hasNumber(p.price) ? p.price : undefined;
     return {
         name: p.name ?? "",
         description: p.shortDescription ?? p.description ?? "",
-        category: p.category ?? "",
+        category: canonicalCategory(p.category),
         price: price === undefined ? "" : String(price),
         stock: hasNumber(p.stock) ? String(p.stock) : "",
     };
@@ -66,6 +78,11 @@ export function stockStatusFor(stock: number): "in_stock" | "low_stock" | "out_o
 export function validateProductForm(form: ProductFormValues, current: ProductDoc): ProductFormErrors {
     const errors: ProductFormErrors = {};
     if (!form.name.trim()) errors.name = "Enter a product name.";
+
+    const category = canonicalCategory(form.category);
+    if (!category) errors.category = "Choose a category.";
+    // An older category that is not in the list may stay until the owner changes it.
+    else if (!inList(category) && category !== canonicalCategory(current.category)) errors.category = "Choose a category from the list.";
 
     const price = form.price.trim() === "" ? NaN : Number(form.price);
     if (!Number.isFinite(price) || price < 0) errors.price = "Enter a price of 0 or more.";
@@ -89,7 +106,7 @@ export function toProductWrite(current: ProductDoc, form: ProductFormValues, new
     const write: ProductWrite = {
         id: current.id,
         name: form.name.trim(),
-        category: form.category.trim(),
+        category: canonicalCategory(form.category),
         shortDescription: form.description,
         priceCents,
     };

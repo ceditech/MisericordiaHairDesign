@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { PRODUCT_CATEGORIES, STORE_PRODUCTS } from "@/src/data/products";
 import {
+    canonicalCategory,
     isAvailable,
     isLowStock,
     productImage,
@@ -44,7 +46,7 @@ describe("productToForm", () => {
         expect(productToForm(storefrontOnly)).toEqual({
             name: "Organic Sun-Kissed Body Glimmer Oil",
             description: "Get that effortless golden glow.",
-            category: "beauty",
+            category: "Beauty",
             price: "28",
             stock: "",
         });
@@ -85,7 +87,7 @@ describe("stockStatusFor", () => {
 });
 
 describe("validateProductForm", () => {
-    const ok = { name: "Oil", description: "", category: "", price: "28", stock: "" };
+    const ok = { name: "Oil", description: "", category: "Beauty", price: "28", stock: "" };
 
     it("accepts a valid form, with stock left blank for an untracked product", () => {
         expect(validateProductForm(ok, storefrontOnly)).toEqual({});
@@ -110,14 +112,14 @@ describe("validateProductForm", () => {
 });
 
 describe("toProductWrite", () => {
-    const form = { name: "Oil", description: "New text", category: "beauty", price: "30", stock: "20" };
+    const form = { name: "Oil", description: "New text", category: "Beauty", price: "30", stock: "20" };
 
     it("writes the storefront fields, the price in cents and a matching stock status", () => {
         const write = toProductWrite(storefrontOnly, form);
         expect(write).toMatchObject({
             id: "organic-body-glimmer-oil",
             name: "Oil",
-            category: "beauty",
+            category: "Beauty",
             shortDescription: "New text",
             priceCents: 3000,
             stock: 20,
@@ -227,5 +229,44 @@ describe("what the inventory cards show", () => {
         expect(isAvailable({ id: "x", stockStatus: "out_of_stock" })).toBe(false);
         expect(isAvailable({ id: "x", stock: 0 })).toBe(false);
         expect(isAvailable({ id: "x", stock: 3 })).toBe(true);
+    });
+});
+
+describe("categories", () => {
+    it("are the fixed list the storefront uses, and every seeded product is in it", () => {
+        expect(PRODUCT_CATEGORIES).toEqual([
+            "Hair Bundles", "Braiding Hair", "Wigs", "Gels & Edge Control", "Hair Care", "Accessories", "Beauty",
+        ]);
+        for (const p of STORE_PRODUCTS) expect(PRODUCT_CATEGORIES).toContain(p.category);
+    });
+
+    it("canonicalCategory fixes case and spacing, and leaves an unknown value as it is", () => {
+        expect(canonicalCategory("  hair   care ")).toBe("Hair Care");
+        expect(canonicalCategory("GELS & EDGE CONTROL")).toBe("Gels & Edge Control");
+        expect(canonicalCategory("Misc")).toBe("Misc");
+        expect(canonicalCategory(undefined)).toBe("");
+    });
+
+    it("the form opens with the canonical spelling of a stored category", () => {
+        expect(productToForm({ id: "x", category: "hair care" }).category).toBe("Hair Care");
+        expect(productToForm({ id: "x", category: "Misc" }).category).toBe("Misc");
+    });
+
+    it("a save needs a category from the list", () => {
+        const base = { name: "Oil", description: "", category: "", price: "28", stock: "" };
+        expect(validateProductForm(base, storefrontOnly).category).toBeTruthy();
+        expect(validateProductForm({ ...base, category: "Gloves" }, storefrontOnly).category).toBeTruthy();
+        expect(validateProductForm({ ...base, category: "Wigs" }, storefrontOnly)).toEqual({});
+    });
+
+    it("lets a product keep an older category that is not in the list, until the owner changes it", () => {
+        const base = { name: "Oil", description: "", category: "Misc", price: "28", stock: "" };
+        expect(validateProductForm(base, { ...storefrontOnly, category: "Misc" })).toEqual({});
+        expect(validateProductForm(base, { ...storefrontOnly, category: "Wigs" }).category).toBeTruthy();
+    });
+
+    it("saves the category in its canonical spelling", () => {
+        const write = toProductWrite(storefrontOnly, { name: "Oil", description: "", category: "hair care", price: "28", stock: "" });
+        expect(write.category).toBe("Hair Care");
     });
 });
