@@ -457,7 +457,9 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #96 | Owner product form: opens filled in for products with only storefront fields, saves without undefined values, shows save and delete errors, "Not tracked" for products with no stock number; new products carry the storefront's required fields |
 | #97 | Release: payment label (#95) and product form (#96) fixes (into `main`); rolled out 18 Dec 2026 (merge commit `96d2d5e`) |
 | #98 | Docs: #97 rollout recorded and smoke-tested; owner checks after #97 listed |
-| (this PR) | Refund screen says what happened to stock (units put back, or why not); `restockedUnits` returned by the route and `stockRestoredUnits` saved on the order; order panel shows it for any refunded order. Restock after the 18 Dec refunds still unexplained |
+| #99 | Refund screen says what happened to stock (units put back, or why not); `restockedUnits` returned by the route and `stockRestoredUnits` saved on the order; order panel shows it for any refunded order. Restock after the 18 Dec refunds still unexplained |
+| #100 | Release: refund screen stock message and docs #98 (into `main`); rolled out 18 Dec 2026 (merge commit `d92bb93`) |
+| (this PR) | Docs: #100 rollout recorded and smoke-tested; restock checks after #100 listed |
 
 ### Open items
 
