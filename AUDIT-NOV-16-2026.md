@@ -462,7 +462,9 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #101 | Docs: #100 rollout recorded and smoke-tested; restock checks after #100 listed |
 | #102 | Docs: restore drill passed (backup restored into `restore-drill`, counts matched); refund and restock proven by the owner |
 | #103 | Docs: `restore-drill` database deleted at the owner's request; `(default)` protections and backups re-checked |
-| (this PR) | Owner product form: Category is a pick from the storefront's fixed list (`PRODUCT_CATEGORIES`), required, shown in the list's spelling; older values outside the list stay selectable |
+| #104 | Owner product form: Category is a pick from the storefront's fixed list (`PRODUCT_CATEGORIES`), required, shown in the list's spelling; older values outside the list stay selectable |
+| #105 | Release: category dropdown and docs records (into `main`); rolled out 19 Dec 2026 (merge commit `09f12b8`) |
+| (this PR) | Docs: #105 rollout recorded and smoke-tested; owner checks after #105 listed |
 
 ### Open items
 
