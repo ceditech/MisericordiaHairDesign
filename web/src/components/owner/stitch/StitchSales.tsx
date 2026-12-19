@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { AppImage } from "@/components/ui/AppImage";
 import { RefundOrderButton, type RefundedStatus } from "./RefundOrderButton";
+import { paymentProviderLabel } from "@/src/lib/shop/paymentLabel";
 
 type Order = {
     id: string;
@@ -35,7 +36,7 @@ type Order = {
     total?: number;
     items?: Array<{ name?: string; quantity?: number; price?: number; priceCents?: number; imageUrl?: string }>;
     paymentMethod?: string;
-    payment?: { status?: string; provider?: string };
+    payment?: { status?: string; provider?: string; stripeSessionId?: string; paypalOrderId?: string };
     createdAt?: TimeValue;
 };
 
@@ -223,7 +224,7 @@ export default function StitchSales() {
                                         </div>
                                         <div className="flex flex-col items-end gap-0.5">
                                             <span className="text-xs font-bold text-slate-400 flex items-center gap-1">
-                                                <CreditCard size={12} /> {order.paymentMethod || "Stripe"}
+                                                <CreditCard size={12} /> {paymentProviderLabel(order)}
                                             </span>
                                             <span className="text-[10px] text-slate-400">{formatShortDate(order.createdAt)}</span>
                                         </div>
@@ -287,7 +288,7 @@ export default function StitchSales() {
                             <div className="flex justify-between text-sm">
                                 <span className="text-slate-500">Payment</span>
                                 <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1">
-                                    <CreditCard size={13} className="text-[#6b38d4]" /> {selectedOrder.paymentMethod || "Stripe"}
+                                    <CreditCard size={13} className="text-[#6b38d4]" /> {paymentProviderLabel(selectedOrder)}
                                 </span>
                             </div>
                             <div className="flex justify-between text-base pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -335,7 +336,7 @@ export default function StitchSales() {
                                         <CheckCircle2 size={12} className="text-white" />
                                     </div>
                                     <p className="text-xs font-bold text-slate-900 dark:text-white">Payment Captured</p>
-                                    <p className="text-[10px] text-slate-400">{selectedOrder.paymentMethod || "Stripe"} • {formatShortDate(selectedOrder.createdAt)}</p>
+                                    <p className="text-[10px] text-slate-400">{paymentProviderLabel(selectedOrder)} • {formatShortDate(selectedOrder.createdAt)}</p>
                                 </div>
                                 <div className="relative pl-8">
                                     <div className="absolute left-0 top-1 w-6 h-6 bg-[#6b38d4] rounded-full flex items-center justify-center ring-4 ring-white dark:ring-slate-900">
