@@ -460,7 +460,8 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #99 | Refund screen says what happened to stock (units put back, or why not); `restockedUnits` returned by the route and `stockRestoredUnits` saved on the order; order panel shows it for any refunded order. Restock after the 18 Dec refunds still unexplained |
 | #100 | Release: refund screen stock message and docs #98 (into `main`); rolled out 18 Dec 2026 (merge commit `d92bb93`) |
 | #101 | Docs: #100 rollout recorded and smoke-tested; restock checks after #100 listed |
-| (this PR) | Docs: restore drill passed (backup restored into `restore-drill`, counts matched); refund and restock proven by the owner |
+| #102 | Docs: restore drill passed (backup restored into `restore-drill`, counts matched); refund and restock proven by the owner |
+| (this PR) | Docs: `restore-drill` database deleted at the owner's request; `(default)` protections and backups re-checked |
 
 ### Open items
 
