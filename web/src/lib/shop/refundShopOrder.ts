@@ -19,6 +19,7 @@ interface RefundableOrder {
     fulfillmentStatus?: string;
     items?: OrderItems;
     stockRestored?: boolean;
+    stockRestoredUnits?: number;
     payment?: {
         provider?: string;
         status?: string;
@@ -33,6 +34,8 @@ interface RefundableOrder {
 export interface RefundResult {
     status: "refunded" | "refund_pending";
     restocked: boolean;
+    /** Units added back to products that keep a stock number (0 when none do, or no restock happened). */
+    restockedUnits: number;
 }
 
 function loadPayment(order: RefundableOrder): Promise<ProviderPayment> {
@@ -102,7 +105,7 @@ function record(db: Firestore, orderId: string, refund: ProviderRefund, restock:
     return db.runTransaction(async (tx) => {
         const order = (await tx.get(ref)).data() as RefundableOrder;
         // Another request recorded it while we were asking the provider.
-        if (order.payment?.status === "refunded") return { status: "refunded", restocked: false };
+        if (order.payment?.status === "refunded") return { status: "refunded", restocked: false, restockedUnits: 0 };
 
         const status = refund.state === "succeeded" ? "refunded" : "refund_pending";
         const wanted = restock || order.payment?.restockRequested === true;
@@ -116,6 +119,10 @@ function record(db: Firestore, orderId: string, refund: ProviderRefund, restock:
                 return { productRef, quantity, snap: await tx.get(productRef) };
             }),
         );
+
+        // Only products that track stock, as when the order was paid.
+        const tracked = products.filter(({ snap }) => snap.exists && typeof snap.data()?.stock === "number");
+        const restockedUnits = tracked.reduce((sum, { quantity }) => sum + quantity, 0);
 
         tx.update(ref, {
             status,
@@ -132,16 +139,13 @@ function record(db: Firestore, orderId: string, refund: ProviderRefund, restock:
             ...(order.payment?.status === "paid"
                 ? { "payment.beforeRefund": { status: order.status ?? "paid", fulfillmentStatus: order.fulfillmentStatus ?? null } }
                 : {}),
-            ...(restocked ? { stockRestored: true } : {}),
+            ...(restocked ? { stockRestored: true, stockRestoredUnits: restockedUnits } : {}),
             updatedAt: FieldValue.serverTimestamp(),
         });
-        for (const { productRef, quantity, snap } of products) {
-            // Only products that track stock, as when the order was paid.
-            if (snap.exists && typeof snap.data()?.stock === "number") {
-                tx.update(productRef, { stock: FieldValue.increment(quantity) });
-            }
+        for (const { productRef, quantity } of tracked) {
+            tx.update(productRef, { stock: FieldValue.increment(quantity) });
         }
-        return { status, restocked };
+        return { status, restocked, restockedUnits };
     });
 }
 
