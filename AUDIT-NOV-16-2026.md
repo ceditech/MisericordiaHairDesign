@@ -466,7 +466,8 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #105 | Release: category dropdown and docs records (into `main`); rolled out 19 Dec 2026 (merge commit `09f12b8`) |
 | #106 | Docs: #105 rollout recorded and smoke-tested; owner checks after #105 listed |
 | #107 | Docs: owner checks after #105 passed (reported 22 Dec 2026); export and import rehearsed against a throwaway copy; runbook recovery steps fixed |
-| (this PR) | Docs: accounts and uploaded files backed up; file recovery window 30 days; recovery steps in the runbook |
+| #108 | Docs: accounts and uploaded files backed up; file recovery window 30 days; recovery steps in the runbook |
+| (this PR) | Docs: old export bucket `misericordia-target-temp` deleted at the owner's request |
 
 ### Open items
 
