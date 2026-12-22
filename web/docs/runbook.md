@@ -83,7 +83,18 @@ npx firebase-tools firestore:backups:list --project misericordiahairdesign
 
 ### Recover lost or damaged records
 
-Never import over live data without first checking what the export contains. A restore cannot overwrite `(default)`: it always creates a new database. Recovery therefore means "export the good records, import them into `(default)`". These need `gcloud` signed in (`gcloud auth login`). **Restore step tested 19 Dec 2026:** the 18 Dec backup was restored into a new database in about 9 minutes (the new database refuses reads until it finishes) and its data matched the live one. **The export and import into `(default)` is still untested:** rehearse it with a freshly restored database as the target (the one used in the 19 Dec drill has been deleted) before ever using it on `(default)`. A restored database copies delete protection, so turn it off with `firestore:databases:update` before deleting it.
+Never import over live data without first checking what the export contains. A restore cannot overwrite `(default)`: it always creates a new database. Recovery therefore means "export the good records, import them into `(default)`". These need `gcloud` signed in (`gcloud auth login`; the sign-in expires, so renew it first).
+
+**Tested:** restore (19 Dec 2026), then export and import (22 Dec 2026). The rehearsal exported `products` from `(default)` at a chosen minute and imported it into a throwaway copy where one product had been deleted, one price changed and one record added. Afterwards all 9 products matched the export field for field and the added record was still there. **The import has never been run against `(default)` itself.**
+
+Before importing:
+
+- **Always name the target with `--database`.** Without it the import goes to `(default)`.
+- **Export with `--collection-ids`** if you want to import only some collections. An export of everything can only be imported whole.
+- Records with the same id are overwritten; records the export does not hold stay. A recreated record keeps its fields but gets a new system creation time.
+- Cancelling an import does not undo what it has already written.
+- `--collection-ids` does not include subcollections. The app uses none today.
+- To rehearse again, restore a backup into a new database and use that as the target.
 
 Within 7 days, export straight from point-in-time recovery (the time must be a whole minute, UTC):
 
@@ -96,10 +107,11 @@ Older than 7 days, restore a backup into a temporary database, export from it, t
 ```bash
 npx firebase-tools firestore:databases:restore --backup BACKUP_NAME --database restore-temp --project misericordiahairdesign
 gcloud firestore export gs://misericordiahairdesign-backups/YYYY-MM-DD-recovery --database=restore-temp --collection-ids=bookings --project misericordiahairdesign
+npx firebase-tools firestore:databases:update restore-temp --delete-protection DISABLED --project misericordiahairdesign
 npx firebase-tools firestore:databases:delete restore-temp --project misericordiahairdesign
 ```
 
-Then import the folder with the `gcloud firestore import` command below.
+Then import the folder with the `gcloud firestore import` command below, naming the same collections.
 
 To switch a protection off: `firestore:databases:update "(default)" --delete-protection DISABLED` or `--point-in-time-recovery DISABLED`, and `firestore:backups:schedules:delete SCHEDULE_NAME`.
 
@@ -114,12 +126,12 @@ gcloud firestore export gs://misericordiahairdesign-backups/YYYY-MM-DD-reason --
 gcloud firestore operations describe OPERATION_NAME --project misericordiahairdesign
 ```
 
-Leave out `--collection-ids` to export every collection.
+Leave out `--collection-ids` to export every collection. Such an export can only be imported whole, so then leave it out of the import too.
 
 Restore. The import writes every exported document back, overwriting live documents with the same id; documents created after the export are left as they are:
 
 ```bash
-gcloud firestore import gs://misericordiahairdesign-backups/YYYY-MM-DD-reason --collection-ids=bookings,shopOrders,customers --project misericordiahairdesign
+gcloud firestore import gs://misericordiahairdesign-backups/YYYY-MM-DD-reason --database="(default)" --collection-ids=bookings,shopOrders,customers --project misericordiahairdesign
 ```
 
 Exports so far:
