@@ -79,7 +79,7 @@ npx firebase-tools firestore:backups:schedules:list --database "(default)" --pro
 npx firebase-tools firestore:backups:list --project misericordiahairdesign
 ```
 
-**Not covered:** Authentication accounts, uploaded files in Firebase Storage, secrets and security rules (rules are in git). TTL policies are not part of a backup.
+**Not covered:** Authentication accounts and uploaded files in Firebase Storage (see "Back up or restore accounts and uploaded files"), secrets and security rules (rules are in git). TTL policies are not part of a backup.
 
 ### Recover lost or damaged records
 
@@ -139,6 +139,57 @@ Exports so far:
 - `2026-12-05-pre-demo-cleanup`: `bookings`, `shopOrders`, `customers` (1,885 documents) just before the 1,864 demo records were deleted. Importing it brings the demo records back.
 
 For a bulk delete: export first, then a read-only dry run that lists the exact ids, then delete only those ids (each with an `exists` precondition), then recount.
+
+## Back up or restore accounts and uploaded files
+
+Firestore backups hold neither of these. Since 22 Dec 2026 (all commands need `gcloud` signed in):
+
+| What | Protection |
+|---|---|
+| Uploaded files (`gs://misericordiahairdesign.firebasestorage.app`) | deleted or overwritten files are kept 30 days (soft delete); dated copies under `gs://misericordiahairdesign-backups/storage/` |
+| Sign-in accounts | dated exports under `gs://misericordiahairdesign-backups/auth/` |
+
+**Neither copy is automatic.** Make new ones before bulk changes and about once a month:
+
+```bash
+gcloud storage rsync -r gs://misericordiahairdesign.firebasestorage.app gs://misericordiahairdesign-backups/storage/YYYY-MM-DD
+npx firebase-tools auth:export accounts.json --format=json --project misericordiahairdesign
+gcloud storage cp accounts.json gs://misericordiahairdesign-backups/auth/YYYY-MM-DD/accounts.json
+rm accounts.json
+```
+
+Run the export outside the repository: the file holds email addresses and password hashes, and this repository is public. The export command can keep running after it has written the file; check the account count in the file before uploading.
+
+**Recover a file deleted or overwritten in the last 30 days:**
+
+```bash
+gcloud storage ls --soft-deleted "gs://misericordiahairdesign.firebasestorage.app/styles/**"
+gcloud storage restore "gs://misericordiahairdesign.firebasestorage.app/styles/NAME#GENERATION"
+```
+
+**Recover an older file from a dated copy:**
+
+```bash
+gcloud storage cp gs://misericordiahairdesign-backups/storage/YYYY-MM-DD/styles/NAME gs://misericordiahairdesign.firebasestorage.app/styles/NAME
+```
+
+Both ways keep the download token that saved photo links use. **Neither restores public read** (tested 22 Dec 2026 with a dummy file). The style pictures are linked through `storage.googleapis.com`, so after recovering one, grant it again:
+
+```bash
+gcloud storage objects update gs://misericordiahairdesign.firebasestorage.app/styles/NAME --add-acl-grant=entity=allUsers,role=READER
+```
+
+Never make a `bookingDrafts/` photo public: those are customers' pictures.
+
+**Restore accounts** (not rehearsed: an import overwrites any account with the same id, so trying it safely needs a second Firebase project):
+
+```bash
+npx firebase-tools auth:import accounts.json --hash-algo=SCRYPT --hash-key=KEY --salt-separator=SEPARATOR --rounds=ROUNDS --mem-cost=COST --project misericordiahairdesign
+```
+
+The four values are in Firebase Console → Authentication → Users → ⋮ → Password hash parameters. Keep them in a password manager, never in this repository or a chat. Without them restored passwords do not work. An account exported without a password hash and without a Google link needs a password reset after a restore. Roles stay attached because the export keeps each account's id.
+
+Customers' photos and account details also live in these copies: delete old copies, and include them when someone asks for their data to be removed.
 
 ## Refund a shop order
 

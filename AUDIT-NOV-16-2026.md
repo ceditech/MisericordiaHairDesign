@@ -465,7 +465,8 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #104 | Owner product form: Category is a pick from the storefront's fixed list (`PRODUCT_CATEGORIES`), required, shown in the list's spelling; older values outside the list stay selectable |
 | #105 | Release: category dropdown and docs records (into `main`); rolled out 19 Dec 2026 (merge commit `09f12b8`) |
 | #106 | Docs: #105 rollout recorded and smoke-tested; owner checks after #105 listed |
-| (this PR) | Docs: owner checks after #105 passed (reported 22 Dec 2026); export and import rehearsed against a throwaway copy; runbook recovery steps fixed |
+| #107 | Docs: owner checks after #105 passed (reported 22 Dec 2026); export and import rehearsed against a throwaway copy; runbook recovery steps fixed |
+| (this PR) | Docs: accounts and uploaded files backed up; file recovery window 30 days; recovery steps in the runbook |
 
 ### Open items
 
