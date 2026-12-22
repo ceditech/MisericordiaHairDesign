@@ -127,11 +127,19 @@ Check all eight: `npx firebase-tools apphosting:secrets:describe NAME --project 
 
 | # | Item | Who |
 |---|---|---|
-| G1 | **Bug, live:** the shop page, product pop-up and cart read `images[0]`, which is a dead link on 4 of 9 products (wig, edge control, straight bundles, bonnet); their uploaded photo is in `imageUrl`, which only the dashboard reads first. Confirmed on the live `/products` page on 22 Dec 2026. | code |
+| G1 | Dead product pictures on the shop page, pop-up and cart (4 of 9 products): **fixed in `fix/shop-pictures`** (`withShopPictures`: `imageUrl`, when set, is the main picture); not yet released. | code |
 | G2 | Remove any access the retired site still has in the Google account (Security → third-party connections). | owner |
 | G3 | Save the Authentication password hash parameters in a password manager. Restored passwords do not work without them. | owner |
 | G4 | Get the live Stripe and PayPal keys, then go live (section E). | owner, then code |
 | G5 | Make new copies of the uploaded files and the account export about monthly and before bulk changes (runbook). | owner asks, code runs |
+| G6 | Remove the legacy owner dashboard (decision 1; clears the 6 lint errors). | code |
+| G7 | Stop keeping the typed password in the booking draft in session storage (decision 2). | code |
+| G8 | Shrink photos at upload (decision 4). | code |
+| G9 | Success page: do not claim a receipt was emailed when it was not (decision 8). | code |
+| G10 | Add App Check before live payments (decision 3). | owner setup, then code |
+| G11 | Disable `STRIPE_WEBHOOK_SECRET` version 1 (decision 9; ask the owner right before). | code |
+| G12 | Real photos for the five products still on stock photos. | owner |
+| G13 | Answer decisions 5 and 10 (section 8). The old export can be restored until about 29 Dec 2026, which matters only for decision 5. | owner |
 
 ## 7. Gotchas (tools and environment)
 
@@ -152,6 +160,8 @@ Check all eight: `npx firebase-tools apphosting:secrets:describe NAME --project 
 ## 8. Decisions on record (owner)
 
 Shop tax 8.25% + flat $15 shipping; bookings are not taxed (Texas); `AFFILIATE10` retired, affiliate codes live in Firestore `codes`; Firestore `products` is the source of truth; booking deposit rule ($50 + add-on deposits) unchanged; customer email is the owner's Gmail address (`CONTACT_EMAIL` in `src/content/legal.ts`); super admins are the owner's Gmail and `sales@edxstore.com` (for now); owner notification emails go to the Gmail address unless `OWNER_NOTIFICATION_EMAIL` is set; production domain is `misericordiahairdesign.com`; the app runs on the `misericordiahairdesign` Firebase project only.
+
+**6F decisions, accepted by the owner on 22 Dec 2026** (work tracked in section 6G): (1) remove the legacy owner dashboard; (2) stop storing the booking password in session storage; (3) add App Check before live payments; (4) shrink photos at upload; (6) keep `sales@edxstore.com` as super admin until payments are live, then remove it; (7) no staging project for now; (8) fix the receipt wording; (9) disable the old Stripe webhook secret, asking right before. **Awaiting an answer:** (5) whether the old booking drafts that held passwords belonged to real customers; (10) that US Central time and two owner accounts with no assistants are still right. The `braidPresets` orphan question is closed: that collection holds no documents.
 
 ## 9. Verification evidence
 

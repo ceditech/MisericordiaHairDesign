@@ -468,7 +468,7 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #107 | Docs: owner checks after #105 passed (reported 22 Dec 2026); export and import rehearsed against a throwaway copy; runbook recovery steps fixed |
 | #108 | Docs: accounts and uploaded files backed up; file recovery window 30 days; recovery steps in the runbook |
 | #109 | Docs: old export bucket `misericordia-target-temp` deleted at the owner's request |
-| (this PR) | Docs: open items logged (handoff section 6G), including dead product pictures on the live shop page |
+| (this PR) | Shop pictures: the uploaded photo is the one shown (4 of 9 products showed none); open items logged (handoff 6G) and the 6F decisions recorded |
 
 ### Open items
 

@@ -7,6 +7,7 @@ import { Button, Card, Badge, Input, Skeleton } from "@/components/ui";
 import { Search, ShoppingCart, Info, Filter, ArrowUpDown } from "lucide-react";
 import { subscribeToProducts } from "@/src/lib/firebase/ownerService";
 import { AppImage } from "@/components/ui/AppImage";
+import { withShopPictures } from "@/src/lib/shop/productPicture";
 
 export default function ProductsPage() {
     const [products, setProducts] = useState<Product[]>([]);
@@ -19,7 +20,7 @@ export default function ProductsPage() {
 
     useEffect(() => {
         const unsubscribe = subscribeToProducts((data) => {
-            setProducts(data);
+            setProducts(data.map(withShopPictures));
             setLoading(false);
         });
         return () => unsubscribe();
