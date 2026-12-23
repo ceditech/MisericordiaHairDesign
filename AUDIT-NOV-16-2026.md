@@ -475,7 +475,8 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #116 | Dashboard photo uploads are shrunk in the browser (6F decision 4): long side 2000 px, camera details dropped. Rollback: revert; no data or rules change (photos already shrunk stay shrunk) |
 | #117 | Owner answers to 6F decisions 5 and 10 recorded |
 | #119 | #118 release recorded (#116 photo shrinking live on 23 Dec 2026) |
-| (this PR) | Success pages claim an email only when it is known to be sent (6F decision 8): shop receipt wording follows the order record; booking page placeholder message and sample-email preview removed. Rollback: revert; no payment, data or rules change |
+| #120 | Success pages claim an email only when it is known to be sent (6F decision 8): shop receipt wording follows the order record; booking page placeholder message and sample-email preview removed. Rollback: revert; no payment, data or rules change. Released as #121 on 23 Dec 2026 |
+| (this PR) | #121 release recorded (#120 live) |
 
 ### Open items
 
