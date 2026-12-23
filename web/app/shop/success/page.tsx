@@ -34,6 +34,16 @@ function toSession(order: PublicShopOrder, provider: string | null): PaymentSess
     } as PaymentSession;
 }
 
+/** What we know about the receipt email: never claims it was sent unless the server recorded that. */
+function ReceiptStatus({ sent }: { sent: boolean | null }) {
+    if (sent === true) return <>A confirmation receipt has been sent to your email.</>;
+    const contact = <span className="font-bold">{CONTACT_EMAIL}</span>;
+    if (sent === false) {
+        return <>We couldn&rsquo;t email your receipt. Please print this page for your records, or contact us at {contact}.</>;
+    }
+    return <>Your receipt is on its way. If it doesn&rsquo;t arrive, contact us at {contact}.</>;
+}
+
 function ShopSuccessInner() {
     const searchParams = useSearchParams();
     const shopOrderId = searchParams.get("shopOrderId");
@@ -41,6 +51,7 @@ function ShopSuccessInner() {
     const paypalToken = searchParams.get("token"); // PayPal appends its order id as `token` on return
     const { clearCart } = useCart();
     const [session, setSession] = useState<PaymentSession | null>(null);
+    const [receiptSent, setReceiptSent] = useState<boolean | null>(null);
     const [stillProcessing, setStillProcessing] = useState(false);
     const [failure, setFailure] = useState<string | null>(null);
     const [loading, setLoading] = useState(Boolean(shopOrderId));
@@ -55,6 +66,7 @@ function ShopSuccessInner() {
         confirmShopOrder({ shopOrderId, provider, paypalToken }).then((result) => {
             if (result.state === "paid") {
                 setSession(toSession(result.order, provider));
+                setReceiptSent(result.order.receiptSent ?? null);
                 clearCart();
             } else if (result.state === "pending") {
                 setSession(toSession(result.order, provider));
@@ -163,7 +175,7 @@ function ShopSuccessInner() {
                     Thank You for Your Order!
                 </h1>
                 <p className="text-lg text-slate-500 dark:text-slate-400">
-                    Your order <span className="text-slate-900 dark:text-white font-bold">#{session.id.slice(-6).toUpperCase()}</span> has been confirmed. A confirmation receipt has been sent to your email.
+                    Your order <span className="text-slate-900 dark:text-white font-bold">#{session.id.slice(-6).toUpperCase()}</span> has been confirmed. <ReceiptStatus sent={receiptSent} />
                 </p>
             </div>
 
