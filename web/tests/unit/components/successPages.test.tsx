@@ -24,6 +24,7 @@ vi.mock("@/components/ui", () => ({
 }));
 
 import ShopSuccessPage from "@/app/shop/success/page";
+import { rememberStartedOrder } from "@/src/lib/shop/startedOrder";
 import BookingSuccessPage from "@/app/booking/success/page";
 
 const order = (receiptSent?: boolean | null) => ({
@@ -38,6 +39,7 @@ beforeEach(() => {
     localStorage.clear();
     mocks.showToast.mockReset();
     mocks.confirmShopOrder.mockReset();
+    mocks.clearCart.mockReset();
     vi.spyOn(console, "log").mockImplementation(() => {});
 });
 
@@ -70,6 +72,46 @@ describe("shop success page: the receipt sentence", () => {
         const text = await show(value);
         expect(text).toContain("Your receipt is on its way.");
         expect(text).not.toContain("has been sent");
+    });
+});
+
+describe("shop success page: someone else opening the link", () => {
+    const open = async (extra: Record<string, unknown> = {}) => {
+        mocks.params = new URLSearchParams("shopOrderId=shop_1&provider=stripe");
+        mocks.confirmShopOrder.mockResolvedValue({ state: "paid", order: { ...order(true), ...extra } });
+        const view = render(<ShopSuccessPage />);
+        await screen.findByText("Thank You for Your Order!");
+        return view;
+    };
+
+    it("keeps their cart", async () => {
+        await open();
+        expect(mocks.clearCart).not.toHaveBeenCalled();
+    });
+
+    it("keeps the cart when this browser started a different order", async () => {
+        rememberStartedOrder("shop_other");
+        await open();
+        expect(mocks.clearCart).not.toHaveBeenCalled();
+    });
+
+    it("empties the cart once in the browser that placed the order", async () => {
+        rememberStartedOrder("shop_1");
+        await open();
+        expect(mocks.clearCart).toHaveBeenCalledTimes(1);
+        cleanup();
+        await open(); // a reload, after the buyer may have added new things
+        expect(mocks.clearCart).toHaveBeenCalledTimes(1);
+    });
+
+    it("has a print button and no share button", async () => {
+        await open();
+        expect(screen.getAllByRole("button")).toHaveLength(1);
+    });
+
+    it("shows the town a shipped order goes to, not the street", async () => {
+        await open({ fulfillmentType: "shipping", shipping: { city: "Manor", state: "TX", zipCode: "78653" } });
+        expect(document.body.textContent).toContain("Shipping to the address you entered at checkout (Manor, TX 78653).");
     });
 });
 

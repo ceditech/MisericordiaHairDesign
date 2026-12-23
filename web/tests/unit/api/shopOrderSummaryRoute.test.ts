@@ -70,9 +70,8 @@ describe("GET /api/shop/orders/[orderId]", () => {
             status: "paid",
             provider: "paypal",
             amountCents: 4748,
-            customerName: "Jane Doe",
             fulfillmentType: "shipping",
-            shipping: { address: "1 Main St", city: "Manor", state: "TX", zipCode: "78653" },
+            shipping: { city: "Manor", state: "TX", zipCode: "78653" },
             items: [{ productId: "edge", name: "Edge Control", quantity: 2, priceCents: 1500, selectedOptions: null }],
             totals: { subtotalCents: 3000, discountCents: 0, taxCents: 248, shippingCents: 1500, totalCents: 4748 },
             receiptSent: null,
@@ -88,9 +87,9 @@ describe("GET /api/shop/orders/[orderId]", () => {
         expect((await (await get(ID)).json()).order.receiptSent).toBe(expected);
     });
 
-    it("never exposes the user id, email, phone or payment identifiers", async () => {
+    it("never exposes the user id, name, street, email, phone or payment identifiers", async () => {
         const text = JSON.stringify(await (await get(ID)).json());
-        for (const secret of ["user1", "jane@example.com", "5125551234", "PP-SECRET", "cs_secret"]) {
+        for (const secret of ["user1", "Jane Doe", "1 Main St", "jane@example.com", "5125551234", "PP-SECRET", "cs_secret"]) {
             expect(text).not.toContain(secret);
         }
     });

@@ -10,6 +10,7 @@ import { getDb } from "@/src/lib/firebase/client";
 import { doc, getDoc } from "firebase/firestore";
 import { authFetch } from "@/src/lib/http/authFetch";
 import { SHOP_SHIPPING_FLAT_CENTS, computeShopTotals } from "@/src/lib/shop/orderPricing";
+import { rememberStartedOrder } from "@/src/lib/shop/startedOrder";
 import type { PaymentProvider, PaymentStatus } from "@/src/lib/payments/types";
 import { Button, Input, Card, Badge, useToast } from "@/components/ui";
 import { ShieldCheck, ArrowLeft, Info, Tag } from "lucide-react";
@@ -167,6 +168,7 @@ function ShopCheckoutInner() {
                 `The order total is now ${formatCents(data.totals?.totalCents ?? 0)} because prices changed. Please review your cart and try again.`,
             );
         }
+        rememberStartedOrder(id);
     };
 
     // ── PayPal: redirect to PayPal approval page ──────────────────────────────
