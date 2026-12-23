@@ -462,7 +462,13 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #101 | Docs: #100 rollout recorded and smoke-tested; restock checks after #100 listed |
 | #102 | Docs: restore drill passed (backup restored into `restore-drill`, counts matched); refund and restock proven by the owner |
 | #103 | Docs: `restore-drill` database deleted at the owner's request; `(default)` protections and backups re-checked |
-| (this PR) | Owner product form: Category is a pick from the storefront's fixed list (`PRODUCT_CATEGORIES`), required, shown in the list's spelling; older values outside the list stay selectable |
+| #104 | Owner product form: Category is a pick from the storefront's fixed list (`PRODUCT_CATEGORIES`), required, shown in the list's spelling; older values outside the list stay selectable |
+| #105 | Release: category dropdown and docs records (into `main`); rolled out 19 Dec 2026 (merge commit `09f12b8`) |
+| #106 | Docs: #105 rollout recorded and smoke-tested; owner checks after #105 listed |
+| #107 | Docs: owner checks after #105 passed (reported 22 Dec 2026); export and import rehearsed against a throwaway copy; runbook recovery steps fixed |
+| #108 | Docs: accounts and uploaded files backed up; file recovery window 30 days; recovery steps in the runbook |
+| #109 | Docs: old export bucket `misericordia-target-temp` deleted at the owner's request |
+| (this PR) | Shop pictures: the uploaded photo is the one shown (4 of 9 products showed none); open items logged (handoff 6G) and the 6F decisions recorded |
 
 ### Open items
 

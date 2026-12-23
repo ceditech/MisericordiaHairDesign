@@ -79,11 +79,22 @@ npx firebase-tools firestore:backups:schedules:list --database "(default)" --pro
 npx firebase-tools firestore:backups:list --project misericordiahairdesign
 ```
 
-**Not covered:** Authentication accounts, uploaded files in Firebase Storage, secrets and security rules (rules are in git). TTL policies are not part of a backup.
+**Not covered:** Authentication accounts and uploaded files in Firebase Storage (see "Back up or restore accounts and uploaded files"), secrets and security rules (rules are in git). TTL policies are not part of a backup.
 
 ### Recover lost or damaged records
 
-Never import over live data without first checking what the export contains. A restore cannot overwrite `(default)`: it always creates a new database. Recovery therefore means "export the good records, import them into `(default)`". These need `gcloud` signed in (`gcloud auth login`). **Restore step tested 19 Dec 2026:** the 18 Dec backup was restored into a new database in about 9 minutes (the new database refuses reads until it finishes) and its data matched the live one. **The export and import into `(default)` is still untested:** rehearse it with a freshly restored database as the target (the one used in the 19 Dec drill has been deleted) before ever using it on `(default)`. A restored database copies delete protection, so turn it off with `firestore:databases:update` before deleting it.
+Never import over live data without first checking what the export contains. A restore cannot overwrite `(default)`: it always creates a new database. Recovery therefore means "export the good records, import them into `(default)`". These need `gcloud` signed in (`gcloud auth login`; the sign-in expires, so renew it first).
+
+**Tested:** restore (19 Dec 2026), then export and import (22 Dec 2026). The rehearsal exported `products` from `(default)` at a chosen minute and imported it into a throwaway copy where one product had been deleted, one price changed and one record added. Afterwards all 9 products matched the export field for field and the added record was still there. **The import has never been run against `(default)` itself.**
+
+Before importing:
+
+- **Always name the target with `--database`.** Without it the import goes to `(default)`.
+- **Export with `--collection-ids`** if you want to import only some collections. An export of everything can only be imported whole.
+- Records with the same id are overwritten; records the export does not hold stay. A recreated record keeps its fields but gets a new system creation time.
+- Cancelling an import does not undo what it has already written.
+- `--collection-ids` does not include subcollections. The app uses none today.
+- To rehearse again, restore a backup into a new database and use that as the target.
 
 Within 7 days, export straight from point-in-time recovery (the time must be a whole minute, UTC):
 
@@ -96,10 +107,11 @@ Older than 7 days, restore a backup into a temporary database, export from it, t
 ```bash
 npx firebase-tools firestore:databases:restore --backup BACKUP_NAME --database restore-temp --project misericordiahairdesign
 gcloud firestore export gs://misericordiahairdesign-backups/YYYY-MM-DD-recovery --database=restore-temp --collection-ids=bookings --project misericordiahairdesign
+npx firebase-tools firestore:databases:update restore-temp --delete-protection DISABLED --project misericordiahairdesign
 npx firebase-tools firestore:databases:delete restore-temp --project misericordiahairdesign
 ```
 
-Then import the folder with the `gcloud firestore import` command below.
+Then import the folder with the `gcloud firestore import` command below, naming the same collections.
 
 To switch a protection off: `firestore:databases:update "(default)" --delete-protection DISABLED` or `--point-in-time-recovery DISABLED`, and `firestore:backups:schedules:delete SCHEDULE_NAME`.
 
@@ -114,12 +126,12 @@ gcloud firestore export gs://misericordiahairdesign-backups/YYYY-MM-DD-reason --
 gcloud firestore operations describe OPERATION_NAME --project misericordiahairdesign
 ```
 
-Leave out `--collection-ids` to export every collection.
+Leave out `--collection-ids` to export every collection. Such an export can only be imported whole, so then leave it out of the import too.
 
 Restore. The import writes every exported document back, overwriting live documents with the same id; documents created after the export are left as they are:
 
 ```bash
-gcloud firestore import gs://misericordiahairdesign-backups/YYYY-MM-DD-reason --collection-ids=bookings,shopOrders,customers --project misericordiahairdesign
+gcloud firestore import gs://misericordiahairdesign-backups/YYYY-MM-DD-reason --database="(default)" --collection-ids=bookings,shopOrders,customers --project misericordiahairdesign
 ```
 
 Exports so far:
@@ -127,6 +139,57 @@ Exports so far:
 - `2026-12-05-pre-demo-cleanup`: `bookings`, `shopOrders`, `customers` (1,885 documents) just before the 1,864 demo records were deleted. Importing it brings the demo records back.
 
 For a bulk delete: export first, then a read-only dry run that lists the exact ids, then delete only those ids (each with an `exists` precondition), then recount.
+
+## Back up or restore accounts and uploaded files
+
+Firestore backups hold neither of these. Since 22 Dec 2026 (all commands need `gcloud` signed in):
+
+| What | Protection |
+|---|---|
+| Uploaded files (`gs://misericordiahairdesign.firebasestorage.app`) | deleted or overwritten files are kept 30 days (soft delete); dated copies under `gs://misericordiahairdesign-backups/storage/` |
+| Sign-in accounts | dated exports under `gs://misericordiahairdesign-backups/auth/` |
+
+**Neither copy is automatic.** Make new ones before bulk changes and about once a month:
+
+```bash
+gcloud storage rsync -r gs://misericordiahairdesign.firebasestorage.app gs://misericordiahairdesign-backups/storage/YYYY-MM-DD
+npx firebase-tools auth:export accounts.json --format=json --project misericordiahairdesign
+gcloud storage cp accounts.json gs://misericordiahairdesign-backups/auth/YYYY-MM-DD/accounts.json
+rm accounts.json
+```
+
+Run the export outside the repository: the file holds email addresses and password hashes, and this repository is public. The export command can keep running after it has written the file; check the account count in the file before uploading.
+
+**Recover a file deleted or overwritten in the last 30 days:**
+
+```bash
+gcloud storage ls --soft-deleted "gs://misericordiahairdesign.firebasestorage.app/styles/**"
+gcloud storage restore "gs://misericordiahairdesign.firebasestorage.app/styles/NAME#GENERATION"
+```
+
+**Recover an older file from a dated copy:**
+
+```bash
+gcloud storage cp gs://misericordiahairdesign-backups/storage/YYYY-MM-DD/styles/NAME gs://misericordiahairdesign.firebasestorage.app/styles/NAME
+```
+
+Both ways keep the download token that saved photo links use. **Neither restores public read** (tested 22 Dec 2026 with a dummy file). The style pictures are linked through `storage.googleapis.com`, so after recovering one, grant it again:
+
+```bash
+gcloud storage objects update gs://misericordiahairdesign.firebasestorage.app/styles/NAME --add-acl-grant=entity=allUsers,role=READER
+```
+
+Never make a `bookingDrafts/` photo public: those are customers' pictures.
+
+**Restore accounts** (not rehearsed: an import overwrites any account with the same id, so trying it safely needs a second Firebase project):
+
+```bash
+npx firebase-tools auth:import accounts.json --hash-algo=SCRYPT --hash-key=KEY --salt-separator=SEPARATOR --rounds=ROUNDS --mem-cost=COST --project misericordiahairdesign
+```
+
+The four values are in Firebase Console → Authentication → Users → ⋮ → Password hash parameters. Keep them in a password manager, never in this repository or a chat. Without them restored passwords do not work. An account exported without a password hash and without a Google link needs a password reset after a restore. Roles stay attached because the export keeps each account's id.
+
+Customers' photos and account details also live in these copies: delete old copies, and include them when someone asks for their data to be removed.
 
 ## Refund a shop order
 
