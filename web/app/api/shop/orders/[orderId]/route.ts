@@ -15,7 +15,7 @@ const fail = (error: string, status: number) => NextResponse.json({ success: fal
  * GET /api/shop/orders/[orderId]
  * Customer-safe summary for the order confirmation page. The unguessable order id
  * (shop_<uuid>, created by the checkout) is the capability to read it. The response
- * never includes the user id, email, phone or payment identifiers. `receiptSent` is null until the payment
+ * never includes the user id, name, street address, email, phone or payment identifiers. `receiptSent` is null until the payment
  * step has recorded whether the customer's receipt was emailed.
  */
 export async function GET(req: NextRequest, ctx: { params: Promise<{ orderId: string }> }) {
@@ -35,7 +35,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ orderId: st
         if (!snap.exists) return fail("Order not found", 404);
         const d = snap.data() ?? {};
 
-        const s = d.shipping as { address?: string; city?: string; state?: string; zipCode?: string } | null | undefined;
+        const s = d.shipping as { city?: string; state?: string; zipCode?: string } | null | undefined;
         return NextResponse.json({
             success: true,
             order: {
@@ -43,9 +43,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ orderId: st
                 status: typeof d.status === "string" ? d.status : "pending_payment",
                 provider: typeof d.payment?.provider === "string" ? d.payment.provider : null,
                 amountCents: d.totals?.totalCents ?? d.totalCents ?? 0,
-                customerName: typeof d.customerName === "string" ? d.customerName : null,
                 fulfillmentType: d.fulfillmentType === "shipping" ? "shipping" : "pickup",
-                shipping: s ? { address: s.address ?? "", city: s.city ?? "", state: s.state ?? "", zipCode: s.zipCode ?? "" } : null,
+                shipping: s ? { city: s.city ?? "", state: s.state ?? "", zipCode: s.zipCode ?? "" } : null,
                 items: Array.isArray(d.items)
                     ? d.items.map((i: { productId?: string; name?: string; quantity?: number; priceCents?: number; selectedOptions?: Record<string, string> | null }) => ({
                           productId: i.productId ?? "",

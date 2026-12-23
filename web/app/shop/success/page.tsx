@@ -5,9 +5,10 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button, Card, Badge } from "@/components/ui";
 import { CONTACT_EMAIL } from "@/src/content/legal";
-import { CheckCircle, ShoppingBag, ArrowRight, Printer, Share2 } from "lucide-react";
+import { CheckCircle, ShoppingBag, ArrowRight, Printer } from "lucide-react";
 import { confirmShopOrder, type PublicShopOrder } from "@/src/lib/shop/confirmShopOrder";
 import { useCart } from "@/src/lib/shop/cartStore";
+import { takeStartedOrder } from "@/src/lib/shop/startedOrder";
 import { PaymentSession } from "@/src/lib/payments/types";
 
 function formatCents(cents: number) {
@@ -27,7 +28,6 @@ function toSession(order: PublicShopOrder, provider: string | null): PaymentSess
         shop: {
             items: order.items,
             customerEmail: "",
-            customerName: order.customerName ?? undefined,
             fulfillmentType: order.fulfillmentType,
             shipping: order.shipping ? { ...order.shipping, shippingCostCents: order.totals?.shippingCents ?? 0 } : undefined,
         },
@@ -67,7 +67,7 @@ function ShopSuccessInner() {
             if (result.state === "paid") {
                 setSession(toSession(result.order, provider));
                 setReceiptSent(result.order.receiptSent ?? null);
-                clearCart();
+                if (takeStartedOrder(shopOrderId)) clearCart();
             } else if (result.state === "pending") {
                 setSession(toSession(result.order, provider));
                 setStillProcessing(true);
@@ -80,25 +80,6 @@ function ShopSuccessInner() {
 
     const handlePrint = () => {
         window.print();
-    };
-
-    const handleShare = async () => {
-        const shareData = {
-            title: "Misericordia Hair Designs - Order Confirmation",
-            text: `Check out my order from Misericordia Hair Designs! Order #${session?.id.slice(-6).toUpperCase()}`,
-            url: window.location.href,
-        };
-
-        try {
-            if (navigator.share) {
-                await navigator.share(shareData);
-            } else {
-                await navigator.clipboard.writeText(window.location.href);
-                alert("Link copied to clipboard!");
-            }
-        } catch (err) {
-            console.error("Error sharing:", err);
-        }
     };
 
     if (loading) {
@@ -210,8 +191,7 @@ function ShopSuccessInner() {
                                 </div>
                                 <div className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
                                     <p className="font-bold text-slate-900 dark:text-white mb-1">Standard Shipping</p>
-                                    <p>{shipping?.address}</p>
-                                    <p>{shipping?.city}, {shipping?.state} {shipping?.zipCode}</p>
+                                    <p>Shipping to the address you entered at checkout ({shipping?.city}, {shipping?.state} {shipping?.zipCode}).</p>
                                     <p className="mt-4 text-xs italic text-slate-500">Your items will be shipped within 1-2 business days.</p>
                                 </div>
                             </>
@@ -244,13 +224,6 @@ function ShopSuccessInner() {
                             onClick={handlePrint}
                         >
                             <Printer size={18} />
-                        </Button>
-                        <Button 
-                            variant="secondary" 
-                            className="flex-1 py-7 rounded-2xl border-2 border-slate-100 dark:border-slate-800"
-                            onClick={handleShare}
-                        >
-                            <Share2 size={18} />
                         </Button>
                     </div>
                 </div>

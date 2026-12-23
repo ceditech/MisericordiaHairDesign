@@ -37,7 +37,7 @@ A booking and shop site for **Misericordia Hair Designs**, a hair-braiding busin
 
 ## 4. Where things stand (5 Dec 2026)
 
-**Repo.** All work through PR #121 is merged. `main` was released fifteen times on 3-23 Dec 2026 (#72 audit remediation, #74 webhook fix, #77 Gmail callback, #79 reminders date, #84 stock field and docs #80-#82, #87 demo-data injection removed and docs #85, #90 seed switch removal with docs #88, #94 shop refunds with docs #91/#92, #97 payment label and product form fixes, #100 refund screen stock message with docs #98, #105 category dropdown with the restore-drill docs, #111 shop product pictures with the backup docs, #114 booking password kept out of the browser and legacy owner dashboard removed, #118 dashboard photos shrunk before upload, #121 success pages claim an email only when it was sent) and equals `feature/misericordia-hd` apart from the docs PR that records #121. `deploy/first-rollout` was deleted (its build fixes were already on `main` as #67 and #68).
+**Repo.** All work through PR #122 is merged. `main` was released fifteen times on 3-23 Dec 2026 (#72 audit remediation, #74 webhook fix, #77 Gmail callback, #79 reminders date, #84 stock field and docs #80-#82, #87 demo-data injection removed and docs #85, #90 seed switch removal with docs #88, #94 shop refunds with docs #91/#92, #97 payment label and product form fixes, #100 refund screen stock message with docs #98, #105 category dropdown with the restore-drill docs, #111 shop product pictures with the backup docs, #114 booking password kept out of the browser and legacy owner dashboard removed, #118 dashboard photos shrunk before upload, #121 success pages claim an email only when it was sent) and equals `feature/misericordia-hd` apart from the docs PR that records #121 (#122). `deploy/first-rollout` was deleted (its build fixes were already on `main` as #67 and #68).
 
 **Firebase project: `misericordiahairdesign`** (the old `dedesbraids-site` project is retired and must not reappear; a test enforces it). Web config, `.firebaserc` (`default` and `prod` both point at it) and `apphosting.yaml` agree (tests enforce it). Blaze billing is on.
 
@@ -143,7 +143,7 @@ Check all eight: `npx firebase-tools apphosting:secrets:describe NAME --project 
 | G13 | Decisions 5 and 10: **answered 23 Dec 2026** (see the 6F decisions). Nothing needs restoring from the old export. | done |
 | G14 | The booking form accepts a password under 6 characters, then books the customer as a guest without saying the account was not created. | code |
 | G15 | A failed upload or save on the Styles screen shows no message (the error only goes to the browser console). | code |
-| G16 | The shop success page's share button sends the order link: whoever opens it sees the customer's name and any shipping address, and their own cart is emptied. | code |
+| G16 | Order link: **the share button is removed; the order lookup no longer returns the name or street address** (the page shows city, state and ZIP); the cart is emptied only in the browser that placed the order. Not yet released. Anyone given the link can still see the total, the items in the lookup data and the town. | done |
 
 ## 7. Gotchas (tools and environment)
 

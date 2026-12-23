@@ -11,9 +11,8 @@ export interface PublicShopOrder {
     status: string;
     provider: string | null;
     amountCents: number;
-    customerName: string | null;
     fulfillmentType: "pickup" | "shipping";
-    shipping: { address: string; city: string; state: string; zipCode: string } | null;
+    shipping: { city: string; state: string; zipCode: string } | null;
     items: Array<{ productId: string; name: string; quantity: number; priceCents: number; selectedOptions: Record<string, string> | null }>;
     totals: { subtotalCents: number; discountCents: number; taxCents: number; shippingCents: number; totalCents: number };
     /** Whether the receipt email went out; null or absent while that is not recorded. */
