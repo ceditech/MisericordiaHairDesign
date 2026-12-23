@@ -1,5 +1,5 @@
 import { errorCode, errorMessage } from "@/src/lib/errors";
-import type { BookingDraft } from "@/src/lib/bookingDraft";
+import type { BookingDraft, DraftWithPassword } from "@/src/lib/bookingDraft";
 
 interface AccountCreationDeps {
     signUp: (email: string, password: string) => Promise<{ user: { uid: string } }>;
@@ -14,7 +14,7 @@ interface AccountCreationDeps {
  * Only an invalid email stops the booking (it throws a message for the visitor). An email that already has an
  * account, or any other failure, is not an error here.
  */
-export async function attemptAccountCreation(isSignedIn: boolean, draft: BookingDraft, deps: AccountCreationDeps): Promise<string | null> {
+export async function attemptAccountCreation(isSignedIn: boolean, draft: DraftWithPassword, deps: AccountCreationDeps): Promise<string | null> {
     if (isSignedIn || !draft.createAccount || !draft.password) return null;
 
     let uid: string | null = null;

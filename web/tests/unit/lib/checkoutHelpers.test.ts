@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BookingDraft } from "@/src/lib/bookingDraft";
+import type { BookingDraft, DraftWithPassword } from "@/src/lib/bookingDraft";
 import { calculateBookingPrice } from "@/src/lib/pricing";
 import { normalizePromoCode, promoDiscountPercent } from "@/src/lib/checkout/promo";
 import { parsePhotoDataUrl, resolveInspirationPhotoUrl } from "@/src/lib/checkout/photo";
@@ -110,7 +110,7 @@ describe("resolveInspirationPhotoUrl", () => {
 });
 
 describe("attemptAccountCreation", () => {
-    const draft = { createAccount: true, password: "pw", email: "a@b.co", name: "Ada", phone: "(214) 555-0100", currentStep: 4, date: "", time: "" } as BookingDraft;
+    const draft = { createAccount: true, password: "pw", email: "a@b.co", name: "Ada", phone: "(214) 555-0100", currentStep: 4, date: "", time: "" } as DraftWithPassword;
     const make = (over: Record<string, unknown> = {}) => ({
         signUp: vi.fn().mockResolvedValue({ user: { uid: "u1" } }),
         writeProfile: vi.fn().mockResolvedValue(undefined),
@@ -189,7 +189,7 @@ describe("createPayPalOrder", () => {
 });
 
 describe("booking draft document", () => {
-    const draft: BookingDraft = {
+    const draft: DraftWithPassword = {
         styleId: "box", sizeId: "size-small", lengthId: "gone", washingAddon: true, currentStep: 4,
         date: "November 25, 2026", time: "10:00 AM", name: "Ada", email: "a@b.co", phone: "(214) 555-0100", notes: "n",
         photoPreview: "data:image/png;base64,AAAA", password: "pw", createAccount: true,
