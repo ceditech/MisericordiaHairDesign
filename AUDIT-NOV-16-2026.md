@@ -472,7 +472,8 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #112 | Phase 7.4: legacy owner dashboard and its `NEXT_PUBLIC_OWNER_DASH_UI` switch removed; #111 release recorded |
 | #113 | Booking password held in memory only, never in session storage (6F decision 2); checkout asks again after a reload. Rollback: revert; no data or rules change. Released as #114 on 23 Dec 2026 |
 | #115 | #114 release recorded (#112, #113) |
-| (this PR) | Dashboard photo uploads are shrunk in the browser (6F decision 4): long side 2000 px, camera details dropped. Rollback: revert; no data or rules change (photos already shrunk stay shrunk) |
+| #116 | Dashboard photo uploads are shrunk in the browser (6F decision 4): long side 2000 px, camera details dropped. Rollback: revert; no data or rules change (photos already shrunk stay shrunk) |
+| (this PR) | Owner answers to 6F decisions 5 and 10 recorded |
 
 ### Open items
 
