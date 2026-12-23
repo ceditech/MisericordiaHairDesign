@@ -2,6 +2,7 @@ import { collection, query, orderBy, onSnapshot, doc, deleteDoc, setDoc, serverT
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { getDb, getStorageInstance } from "../client";
 import type { Review } from "@/src/data/reviews";
+import { shrinkImage } from "@/src/lib/images/shrinkImage";
 
 const db = getDb();
 const storage = getStorageInstance();
@@ -116,6 +117,6 @@ export async function getBlogStats() {
 
 export async function uploadFile(file: File, path: string): Promise<string> {
     const storageRef = ref(storage, path);
-    const snapshot = await uploadBytes(storageRef, file);
+    const snapshot = await uploadBytes(storageRef, await shrinkImage(file));
     return getDownloadURL(snapshot.ref);
 }
