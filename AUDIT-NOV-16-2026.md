@@ -469,7 +469,8 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #108 | Docs: accounts and uploaded files backed up; file recovery window 30 days; recovery steps in the runbook |
 | #109 | Docs: old export bucket `misericordia-target-temp` deleted at the owner's request |
 | #110 | Shop pictures: the uploaded photo is the one shown (4 of 9 products showed none); open items logged (handoff 6G) and the 6F decisions recorded. Released as #111 on 23 Dec 2026 |
-| (this PR) | Phase 7.4: legacy owner dashboard and its `NEXT_PUBLIC_OWNER_DASH_UI` switch removed; #111 release recorded |
+| #112 | Phase 7.4: legacy owner dashboard and its `NEXT_PUBLIC_OWNER_DASH_UI` switch removed; #111 release recorded |
+| (this PR) | Booking password held in memory only, never in session storage (6F decision 2); checkout asks again after a reload. Rollback: revert; no data or rules change |
 
 ### Open items
 

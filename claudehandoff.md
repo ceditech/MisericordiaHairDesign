@@ -37,7 +37,7 @@ A booking and shop site for **Misericordia Hair Designs**, a hair-braiding busin
 
 ## 4. Where things stand (5 Dec 2026)
 
-**Repo.** All work through PR #111 is merged. `main` was released twelve times on 3-23 Dec 2026 (#72 audit remediation, #74 webhook fix, #77 Gmail callback, #79 reminders date, #84 stock field and docs #80-#82, #87 demo-data injection removed and docs #85, #90 seed switch removal with docs #88, #94 shop refunds with docs #91/#92, #97 payment label and product form fixes, #100 refund screen stock message with docs #98, #105 category dropdown with the restore-drill docs, #111 shop product pictures with the backup docs) and equals `feature/misericordia-hd` apart from the PR that removes the legacy owner dashboard and records #111 (it goes with the next release). `deploy/first-rollout` was deleted (its build fixes were already on `main` as #67 and #68).
+**Repo.** All work through PR #112 is merged. `main` was released twelve times on 3-23 Dec 2026 (#72 audit remediation, #74 webhook fix, #77 Gmail callback, #79 reminders date, #84 stock field and docs #80-#82, #87 demo-data injection removed and docs #85, #90 seed switch removal with docs #88, #94 shop refunds with docs #91/#92, #97 payment label and product form fixes, #100 refund screen stock message with docs #98, #105 category dropdown with the restore-drill docs, #111 shop product pictures with the backup docs) and equals `feature/misericordia-hd` apart from the PR that removes the legacy owner dashboard and records #111 (it goes with the next release). `deploy/first-rollout` was deleted (its build fixes were already on `main` as #67 and #68).
 
 **Firebase project: `misericordiahairdesign`** (the old `dedesbraids-site` project is retired and must not reappear; a test enforces it). Web config, `.firebaserc` (`default` and `prod` both point at it) and `apphosting.yaml` agree (tests enforce it). Blaze billing is on.
 
@@ -132,14 +132,15 @@ Check all eight: `npx firebase-tools apphosting:secrets:describe NAME --project 
 | G3 | Save the Authentication password hash parameters in a password manager. Restored passwords do not work without them. | owner |
 | G4 | Get the live Stripe and PayPal keys, then go live (section E). | owner, then code |
 | G5 | Make new copies of the uploaded files and the account export about monthly and before bulk changes (runbook). | owner asks, code runs |
-| G6 | Legacy owner dashboard (decision 1): **removed**; not yet released. | done |
-| G7 | Stop keeping the typed password in the booking draft in session storage (decision 2). | code |
+| G6 | Legacy owner dashboard (decision 1): **removed** (#112); not yet released. | done |
+| G7 | Booking password (decision 2): **kept in memory only, never in session storage**; checkout asks again after a reload. Not yet released. After rollout: type a password on `/book`, go to checkout, reload, and confirm the re-enter box appears. | done |
 | G8 | Shrink photos at upload (decision 4). | code |
 | G9 | Success page: do not claim a receipt was emailed when it was not (decision 8). | code |
 | G10 | Add App Check before live payments (decision 3). | owner setup, then code |
 | G11 | Disable `STRIPE_WEBHOOK_SECRET` version 1 (decision 9; ask the owner right before). | code |
 | G12 | Real photos for the five products still on stock photos. | owner |
 | G13 | Answer decisions 5 and 10 (section 8). The old export can be restored until about 29 Dec 2026, which matters only for decision 5. | owner |
+| G14 | The booking form accepts a password under 6 characters, then books the customer as a guest without saying the account was not created. | code |
 
 ## 7. Gotchas (tools and environment)
 
