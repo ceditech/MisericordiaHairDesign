@@ -75,7 +75,17 @@ describe("GET /api/shop/orders/[orderId]", () => {
             shipping: { address: "1 Main St", city: "Manor", state: "TX", zipCode: "78653" },
             items: [{ productId: "edge", name: "Edge Control", quantity: 2, priceCents: 1500, selectedOptions: null }],
             totals: { subtotalCents: 3000, discountCents: 0, taxCents: 248, shippingCents: 1500, totalCents: 4748 },
+            receiptSent: null,
         });
+    });
+
+    it.each([
+        ["sent", { customerSent: true }, true],
+        ["failed", { customerSent: false }, false],
+        ["not recorded yet", undefined, null],
+    ])("reports the receipt as %s", async (_label, emails, expected) => {
+        state.orders[ID] = { ...state.orders[ID], emails };
+        expect((await (await get(ID)).json()).order.receiptSent).toBe(expected);
     });
 
     it("never exposes the user id, email, phone or payment identifiers", async () => {

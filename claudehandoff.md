@@ -37,7 +37,7 @@ A booking and shop site for **Misericordia Hair Designs**, a hair-braiding busin
 
 ## 4. Where things stand (5 Dec 2026)
 
-**Repo.** All work through PR #118 is merged. `main` was released fourteen times on 3-23 Dec 2026 (#72 audit remediation, #74 webhook fix, #77 Gmail callback, #79 reminders date, #84 stock field and docs #80-#82, #87 demo-data injection removed and docs #85, #90 seed switch removal with docs #88, #94 shop refunds with docs #91/#92, #97 payment label and product form fixes, #100 refund screen stock message with docs #98, #105 category dropdown with the restore-drill docs, #111 shop product pictures with the backup docs, #114 booking password kept out of the browser and legacy owner dashboard removed, #118 dashboard photos shrunk before upload) and equals `feature/misericordia-hd` apart from the docs PR that records #118. `deploy/first-rollout` was deleted (its build fixes were already on `main` as #67 and #68).
+**Repo.** All work through PR #119 is merged. `main` was released fourteen times on 3-23 Dec 2026 (#72 audit remediation, #74 webhook fix, #77 Gmail callback, #79 reminders date, #84 stock field and docs #80-#82, #87 demo-data injection removed and docs #85, #90 seed switch removal with docs #88, #94 shop refunds with docs #91/#92, #97 payment label and product form fixes, #100 refund screen stock message with docs #98, #105 category dropdown with the restore-drill docs, #111 shop product pictures with the backup docs, #114 booking password kept out of the browser and legacy owner dashboard removed, #118 dashboard photos shrunk before upload) and equals `feature/misericordia-hd` apart from the docs PR that records #118 (#119). `deploy/first-rollout` was deleted (its build fixes were already on `main` as #67 and #68).
 
 **Firebase project: `misericordiahairdesign`** (the old `dedesbraids-site` project is retired and must not reappear; a test enforces it). Web config, `.firebaserc` (`default` and `prod` both point at it) and `apphosting.yaml` agree (tests enforce it). Blaze billing is on.
 
@@ -135,13 +135,14 @@ Check all eight: `npx firebase-tools apphosting:secrets:describe NAME --project 
 | G6 | Legacy owner dashboard (decision 1): **removed** (#112), live since 23 Dec 2026 (#114). Owner: click through each dashboard page once. | done |
 | G7 | Booking password (decision 2): **kept in memory only, never in session storage**; checkout asks again after a reload (#113), live since 23 Dec 2026 (#114). Owner: type a password on `/book`, go to checkout, reload, and confirm the re-enter box appears. | done |
 | G8 | Shrink photos at upload (decision 4): **new dashboard uploads are limited to 2000 px and re-saved in the browser** (`src/lib/images/shrinkImage.ts`); the full-size original is not kept online. Existing files are unchanged. Live since 23 Dec 2026 (#116, released as #118). Owner: upload a phone photo to a product and check it shows the right way up. | done |
-| G9 | Success page: do not claim a receipt was emailed when it was not (decision 8). | code |
+| G9 | Success pages (decision 8): **the shop page says a receipt was sent only when the order records it**; the booking page's placeholder "Confirmation email sent!" message and sample-email preview are removed. Not yet released. Booking emails are sent by the payment step, which does not record whether they went out. | done |
 | G10 | Add App Check before live payments (decision 3). | owner setup, then code |
 | G11 | Disable `STRIPE_WEBHOOK_SECRET` version 1 (decision 9; ask the owner right before). | code |
 | G12 | Real photos for the five products still on stock photos. | owner |
 | G13 | Decisions 5 and 10: **answered 23 Dec 2026** (see the 6F decisions). Nothing needs restoring from the old export. | done |
 | G14 | The booking form accepts a password under 6 characters, then books the customer as a guest without saying the account was not created. | code |
 | G15 | A failed upload or save on the Styles screen shows no message (the error only goes to the browser console). | code |
+| G16 | The shop success page's share button sends the order link: whoever opens it sees the customer's name and any shipping address, and their own cart is emptied. | code |
 
 ## 7. Gotchas (tools and environment)
 

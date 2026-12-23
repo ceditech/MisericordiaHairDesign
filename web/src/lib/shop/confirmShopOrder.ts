@@ -16,6 +16,8 @@ export interface PublicShopOrder {
     shipping: { address: string; city: string; state: string; zipCode: string } | null;
     items: Array<{ productId: string; name: string; quantity: number; priceCents: number; selectedOptions: Record<string, string> | null }>;
     totals: { subtotalCents: number; discountCents: number; taxCents: number; shippingCents: number; totalCents: number };
+    /** Whether the receipt email went out; null or absent while that is not recorded. */
+    receiptSent?: boolean | null;
 }
 
 export type ConfirmResult =
