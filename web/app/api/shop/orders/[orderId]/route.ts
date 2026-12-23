@@ -15,7 +15,8 @@ const fail = (error: string, status: number) => NextResponse.json({ success: fal
  * GET /api/shop/orders/[orderId]
  * Customer-safe summary for the order confirmation page. The unguessable order id
  * (shop_<uuid>, created by the checkout) is the capability to read it. The response
- * never includes the user id, email, phone or payment identifiers.
+ * never includes the user id, email, phone or payment identifiers. `receiptSent` is null until the payment
+ * step has recorded whether the customer's receipt was emailed.
  */
 export async function GET(req: NextRequest, ctx: { params: Promise<{ orderId: string }> }) {
     try {
@@ -55,6 +56,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ orderId: st
                       }))
                     : [],
                 totals: d.totals ?? null,
+                receiptSent: typeof d.emails?.customerSent === "boolean" ? d.emails.customerSent : null,
             },
         });
     } catch (error) {

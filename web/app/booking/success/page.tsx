@@ -6,9 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { loadConfirmedBooking, ConfirmedBooking, clearDraft } from "@/src/lib/bookingDraft";
 import { BRAID_STYLES } from "@/src/lib/styles";
 import { buildIcs, downloadIcs } from "@/src/lib/calendar/ics";
-import { sendBookingConfirmation } from "@/src/lib/notifications/notificationService";
-import { buildClientConfirmationEmail, buildProviderConfirmationEmail } from "@/src/lib/notifications/emailTemplates";
-import { Modal, useToast, Button, Badge } from "@/components/ui";
+import { useToast, Button, Badge } from "@/components/ui";
 import { capturePayPalBooking } from "@/src/lib/bookings/capturePayPalBooking";
 
 function SuccessPageInner() {
@@ -20,8 +18,6 @@ function SuccessPageInner() {
     const { showToast } = useToast();
     const [booking, setBooking] = useState<ConfirmedBooking | null>(null);
     const [loading, setLoading] = useState(true);
-    const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
-    const [activeEmailTab, setActiveEmailTab] = useState<"client" | "provider">("client");
 
     useEffect(() => {
         let isMounted = true;
@@ -58,12 +54,6 @@ function SuccessPageInner() {
                             setBooking(firestoreBooking);
                             clearDraft();
                             if (isMounted) setLoading(false);
-                            
-                            // 3. Trigger confirmation notification (BFF handled)
-                            // We do this after positive confirmation from server.
-                            sendBookingConfirmation(firestoreBooking).then(() => {
-                                if (isMounted) showToast("Confirmation email sent!", "success");
-                            });
                             return; 
                         }
                         
@@ -88,7 +78,7 @@ function SuccessPageInner() {
 
         fetchBooking();
         return () => { isMounted = false; };
-    }, [draftId, provider, paypalToken, showToast]);
+    }, [draftId, provider, paypalToken]);
 
     if (captureError && !booking) {
         return (
@@ -142,9 +132,6 @@ function SuccessPageInner() {
         downloadIcs("appointment.ics", icsContent);
         showToast("Calendar invite downloaded", "info");
     };
-
-    const clientEmail = buildClientConfirmationEmail(booking);
-    const providerEmail = buildProviderConfirmationEmail(booking);
 
     return (
         <main className="min-h-screen pt-32 pb-20 px-6 max-w-4xl mx-auto">
@@ -222,14 +209,6 @@ function SuccessPageInner() {
                                     <span className="material-icons text-xl">event_available</span>
                                     Add to Calendar
                                 </Button>
-                                <Button
-                                    variant="secondary"
-                                    onClick={() => setIsEmailModalOpen(true)}
-                                    className="rounded-2xl py-4 justify-center"
-                                >
-                                    <span className="material-icons text-xl">visibility</span>
-                                    Email Preview
-                                </Button>
                             </div>
                         </div>
 
@@ -269,47 +248,6 @@ function SuccessPageInner() {
                 </div>
             </div>
 
-            {/* Email Preview Modal */}
-            <Modal
-                isOpen={isEmailModalOpen}
-                onClose={() => setIsEmailModalOpen(false)}
-                title="Email Confirmations Sent"
-                className="max-w-2xl"
-            >
-                <div className="flex gap-4 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl mb-6">
-                    <button
-                        onClick={() => setActiveEmailTab("client")}
-                        className={`flex-1 py-2 px-4 rounded-lg font-bold text-sm transition-all ${activeEmailTab === "client" ? "bg-white dark:bg-slate-700 shadow-sm text-brand-primary" : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"}`}
-                    >
-                        Client Email
-                    </button>
-                    <button
-                        onClick={() => setActiveEmailTab("provider")}
-                        className={`flex-1 py-2 px-4 rounded-lg font-bold text-sm transition-all ${activeEmailTab === "provider" ? "bg-white dark:bg-slate-700 shadow-sm text-brand-primary" : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"}`}
-                    >
-                        Provider Email
-                    </button>
-                </div>
-
-                <div className="bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-white/5 overflow-hidden">
-                    <div className="px-6 py-4 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-white/10">
-                        <p className="text-xs text-slate-400 font-medium uppercase tracking-widest mb-1">Subject</p>
-                        <p className="font-bold text-slate-900 dark:text-white">
-                            {activeEmailTab === "client" ? clientEmail.subject : providerEmail.subject}
-                        </p>
-                    </div>
-                    <div className="p-8 max-h-[50vh] overflow-y-auto">
-                        <div
-                            dangerouslySetInnerHTML={{ __html: activeEmailTab === "client" ? clientEmail.html : providerEmail.html }}
-                            className="bg-white p-8 rounded-xl shadow-sm border border-slate-100"
-                        />
-                    </div>
-                </div>
-
-                <div className="mt-6 flex justify-end">
-                    <Button onClick={() => setIsEmailModalOpen(false)} className="rounded-xl px-10">Done</Button>
-                </div>
-            </Modal>
         </main>
     );
 }
