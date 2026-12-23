@@ -15,7 +15,7 @@ Planning and status live in [`../AUDIT-NOV-16-2026.md`](../AUDIT-NOV-16-2026.md)
 | `app/api/stripe/webhook` | Stripe webhook: confirms bookings and shop orders |
 | `app/api/admin/*` | Staff-only routes (roles checked server-side) |
 | `src/lib/` | Shared code: pricing, auth guards, Firebase clients, email, owner stats |
-| `src/components/owner/stitch/` | The owner dashboard (the legacy `components/Owner` is being retired) |
+| `src/components/owner/stitch/` | The owner dashboard |
 | `tests/unit`, `tests/rules` | Unit and route tests; Firestore/Storage rules tests (emulator) |
 | `scripts/` | One-off maintenance and seed scripts (see below) |
 | `../firestore.rules`, `../storage.rules` | Security rules, deployed separately from the app |
@@ -53,7 +53,7 @@ CI (`.github/workflows/ci.yml`) runs tests, typecheck, `lint:gate` and build in 
 
 [`.env.example`](.env.example) is the source of truth: every variable the code reads, with a note on whether it is public (sent to the browser) or secret.
 
-- **Public** (`NEXT_PUBLIC_*`): Firebase web config, Stripe publishable key, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_OWNER_DASH_UI`. These are not secrets and may appear in `apphosting.yaml`.
+- **Public** (`NEXT_PUBLIC_*`): Firebase web config, Stripe publishable key, `NEXT_PUBLIC_APP_URL`. These are not secrets and may appear in `apphosting.yaml`.
 - **Secret**: `FIREBASE_SERVICE_ACCOUNT_KEY` (or `_BASE64`), `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYPAL_CLIENT_ID/SECRET`, `GOOGLE_CLIENT_ID/SECRET`, `CRON_SECRET`. In production they come from Secret Manager through `apphosting.yaml`. Never commit them.
 - **Optional with defaults**: `PAYPAL_MODE` (`sandbox`), `SUPER_ADMIN_EMAILS`, `OWNER_NOTIFICATION_EMAIL`, `NEXT_PUBLIC_APP_URL` (a built-in domain). Set them per environment.
 

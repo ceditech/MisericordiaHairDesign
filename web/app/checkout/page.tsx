@@ -9,6 +9,7 @@ import { buildBookingDraftDocument, buildConfirmedBooking } from "@/src/lib/chec
 import { normalizePromoCode, promoDiscountPercent } from "@/src/lib/checkout/promo";
 import { resolveInspirationPhotoUrl } from "@/src/lib/checkout/photo";
 import { attemptAccountCreation } from "@/src/lib/checkout/accountCreation";
+import { forgetBookingPassword, heldBookingPassword, holdBookingPassword } from "@/src/lib/bookings/bookingPassword";
 import { createPayPalOrder } from "@/src/lib/checkout/paypal";
 import { BRAID_STYLES, BraidStyle } from "@/src/lib/styles";
 import { calculateBookingPrice } from "@/src/lib/pricing";
@@ -30,6 +31,7 @@ import { PaymentMethodSection } from "@/components/checkout/PaymentMethodSection
 import { PolicyNotice } from "@/components/checkout/PolicyNotice";
 import { ErrorBanner } from "@/components/checkout/ErrorBanner";
 import { PromoCodeBox } from "@/components/checkout/PromoCodeBox";
+import { ReenterPasswordBox } from "@/components/checkout/ReenterPasswordBox";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
 
 
@@ -44,7 +46,7 @@ function CheckoutPageInner() {
     const [loaded, setLoaded] = useState(false);
     const [paymentChoice, setPaymentChoice] = useState<PaymentChoice>("deposit");
     const [provider, setProvider] = useState<PaymentProvider>("stripe");
-    const { user } = useAuth();
+    const { user, loading: authLoading } = useAuth();
     const [flowStatus, setFlowStatus] = useState<PaymentStatus>("idle");
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [promoCode, setPromoCode] = useState("");
@@ -52,6 +54,9 @@ function CheckoutPageInner() {
     const [appliedDiscountPercent, setAppliedDiscountPercent] = useState(0);
     // draftId is the server-side identifier for this booking session (stable per draft load)
     const [draftId, setDraftId] = useState<string | null>(null);
+    // True when a password was typed on the booking page and a reload lost it.
+    const [passwordLost, setPasswordLost] = useState(false);
+    const [retypedPassword, setRetypedPassword] = useState("");
 
     const [styles, setStyles] = useState<BraidStyle[]>([]);
     const [loadingStyles, setLoadingStyles] = useState(true);
@@ -87,6 +92,7 @@ function CheckoutPageInner() {
     useEffect(() => {
         const d = loadDraft();
         setDraft(d);
+        setPasswordLost(!!d?.createAccount && !!d.passwordEntered && !heldBookingPassword());
         setLoaded(true);
         // Generate a stable draftId for this checkout session
         if (d) {
@@ -180,6 +186,11 @@ function CheckoutPageInner() {
             return;
         }
 
+        const password = heldBookingPassword();
+        if (!user && passwordLost && password && password.length < 6) {
+            throw new Error("Your password needs at least 6 characters, or leave it blank to book as a guest.");
+        }
+
         const db = getDb();
 
         console.log("[Checkout] Persisting draft...", {
@@ -191,7 +202,7 @@ function CheckoutPageInner() {
 
         try {
             // 1. Create the account first (if the visitor asked for one) so the draft can be linked to it.
-            const newUserId = await attemptAccountCreation(!!user, draft, {
+            const newUserId = await attemptAccountCreation(!!user, { ...draft, password }, {
                 signUp: signUpUser,
                 writeProfile: (uid, d) => setDoc(doc(db, "users", uid), {
                     userId: uid,
@@ -206,6 +217,7 @@ function CheckoutPageInner() {
                 setErrorMsg(e.message);
                 throw e;
             });
+            if (newUserId) forgetBookingPassword();
 
             // 2. Persist the updated draft state
             const photoUrl = await resolveInspirationPhotoUrl(draft.photoPreview, id, {
@@ -308,6 +320,13 @@ function CheckoutPageInner() {
 
                     {/* Payment method */}
                     <PaymentMethodSection provider={provider} onSelect={setProvider} />
+
+                    {passwordLost && !authLoading && !user && (
+                        <ReenterPasswordBox
+                            value={retypedPassword}
+                            onChange={(value) => { setRetypedPassword(value); holdBookingPassword(value); }}
+                        />
+                    )}
 
                     {/* Policy notice */}
                     <PolicyNotice />

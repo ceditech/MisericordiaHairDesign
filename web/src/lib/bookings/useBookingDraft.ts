@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import type { BraidStyle } from "@/src/lib/styles";
 import { saveDraft, loadDraft } from "@/src/lib/bookingDraft";
+import { forgetBookingPassword, heldBookingPassword, holdBookingPassword } from "@/src/lib/bookings/bookingPassword";
 
 /** Everything the booking wizard collects, except the chosen style and the current step. */
 export interface BookingFormData {
@@ -71,11 +72,18 @@ export function useBookingDraft({
     const [draftRestored, setDraftRestored] = useState(false);
     // Guard: only start persisting AFTER draft hydration has run
     const hydrated = useRef(false);
+    // "A password was typed" outlives a reload (the password does not), so checkout knows to ask again.
+    const passwordEntered = useRef(false);
+    const lastPassword = useRef("");
 
     // ── Draft hydration — runs once after mount (client-only) ─────────────────
     useEffect(() => {
         const draft = loadDraft();
         if (!draft) { hydrated.current = true; return; }
+
+        // Read now: the persist effect below runs before the state update is applied.
+        const password = heldBookingPassword();
+        passwordEntered.current = !!draft.passwordEntered;
 
         // URL ?style= param takes priority over the saved draft style
         if (!styleParam && draft.styleId) {
@@ -99,7 +107,7 @@ export function useBookingDraft({
             lengthId: draft.lengthId || prev.lengthId,
             washingAddon: draft.washingAddon ?? prev.washingAddon,
             takeDownAddon: draft.takeDownAddon ?? prev.takeDownAddon,
-            password: draft.password || prev.password,
+            password: password || prev.password,
             createAccount: draft.createAccount ?? prev.createAccount,
         }));
 
@@ -115,6 +123,17 @@ export function useBookingDraft({
     useEffect(() => {
         // Don't overwrite the draft until hydration has completed
         if (!hydrated.current) return;
+
+        // An empty field forgets the password only when the guest cleared it, not on the first empty render.
+        if (bookingData.password) {
+            holdBookingPassword(bookingData.password);
+            passwordEntered.current = true;
+        } else if (lastPassword.current) {
+            forgetBookingPassword();
+            passwordEntered.current = false;
+        }
+        lastPassword.current = bookingData.password;
+
         saveDraft({
             styleId: selectedStyle?.id ?? draftStyleId.current,
             currentStep,
@@ -129,7 +148,7 @@ export function useBookingDraft({
             lengthId: bookingData.lengthId,
             washingAddon: bookingData.washingAddon,
             takeDownAddon: bookingData.takeDownAddon,
-            password: bookingData.password,
+            passwordEntered: passwordEntered.current,
             createAccount: bookingData.createAccount,
         });
     }, [selectedStyle, currentStep, bookingData, draftStyleId]);

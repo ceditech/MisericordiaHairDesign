@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { newDraftId, sanitizeDraftForPersistence, type BookingDraft } from "@/src/lib/bookingDraft";
+import { newDraftId, sanitizeDraftForPersistence, type BookingDraft, type DraftWithPassword } from "@/src/lib/bookingDraft";
 
-const draft: BookingDraft = {
+const draft: DraftWithPassword = {
     currentStep: 4,
     styleId: "knotless-braids",
     date: "2026-12-01",

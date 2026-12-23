@@ -24,7 +24,6 @@ vi.mock("@/src/lib/affiliate/affiliateService", () => ({ subscribeToAffiliates: 
 import * as ownerService from "@/src/lib/firebase/ownerService";
 
 const EXPECTED_EXPORTS = [
-    "cancelBooking",
     "deleteAddon",
     "deleteBlogPost",
     "deletePreset",

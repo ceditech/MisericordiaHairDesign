@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
     signUpUser: vi.fn(),
     showToast: vi.fn(),
     fetch: vi.fn(),
-    auth: { user: null } as { user: unknown },
+    auth: { user: null } as { user: unknown; loading?: boolean },
 }));
 
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
@@ -52,14 +52,15 @@ vi.mock("@/src/lib/firebase/ownerService", () => ({
         return () => {};
     },
 }));
-// Stripe's hosted-checkout button: here it only exposes the page's before-redirect hook.
+// Stripe's hosted-checkout button: here it runs the page's before-redirect hook and reports its error, as the real one does.
 vi.mock("@/components/StripeCheckout", () => ({
-    default: ({ onBeforeRedirect }: { onBeforeRedirect?: () => Promise<void> }) => (
-        <button id="stripe-pay" onClick={() => onBeforeRedirect?.()}>stripe-pay</button>
+    default: ({ onBeforeRedirect, onError }: { onBeforeRedirect?: () => Promise<void>; onError?: (message: string) => void }) => (
+        <button id="stripe-pay" onClick={() => onBeforeRedirect?.().catch((e: Error) => onError?.(e.message))}>stripe-pay</button>
     ),
 }));
 
 import CheckoutPage from "@/app/checkout/page";
+import { forgetBookingPassword, heldBookingPassword, holdBookingPassword } from "@/src/lib/bookings/bookingPassword";
 
 const DRAFT_ID = "draft_fixed";
 const PHOTO = "data:image/png;base64,AAAA";
@@ -67,7 +68,7 @@ const draft = {
     styleId: "box", sizeId: "size-small", lengthId: "length-mid", washingAddon: true, takeDownAddon: false,
     currentStep: 4, date: "November 25, 2026", time: "10:00 AM",
     name: "Ada Lovelace", email: "ada@example.com", phone: "(214) 555-0100", notes: "Fine braids",
-    photoPreview: PHOTO, password: "s3cret-pass", createAccount: true,
+    photoPreview: PHOTO, passwordEntered: true, createAccount: true,
 };
 
 const seed = (over: Record<string, unknown> = {}) => {
@@ -84,6 +85,7 @@ const payPal = async () => {
 beforeEach(() => {
     sessionStorage.clear();
     localStorage.clear();
+    holdBookingPassword("s3cret-pass"); // typed on the booking page, held in memory
     mocks.auth = { user: null };
     mocks.setDoc.mockReset().mockResolvedValue(undefined);
     mocks.getDoc.mockReset();
@@ -276,6 +278,73 @@ describe("checkout page", () => {
             expect(await screen.findByText("The email provided is invalid. Please double-check it.")).toBeTruthy();
             expect(draftWrite()).toBeUndefined();
             expect(mocks.fetch).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("password lost to a reload", () => {
+        const box = () => screen.findByLabelText("Re-enter your password");
+        const reload = (over: Record<string, unknown> = {}) => {
+            forgetBookingPassword();
+            seed(over);
+            render(<CheckoutPage />);
+        };
+
+        it("asks again, and creates the account with what is typed", async () => {
+            reload();
+            fireEvent.change(await box(), { target: { value: "new-secret" } });
+            await payPal();
+            await waitFor(() => expect(mocks.fetch).toHaveBeenCalled());
+
+            expect(mocks.signUpUser).toHaveBeenCalledWith("ada@example.com", "new-secret");
+            expect(draftWrite()!.data.userId).toBe("new-uid");
+        });
+
+        it("books as a guest when the box is left blank", async () => {
+            reload();
+            await box();
+            await payPal();
+            await waitFor(() => expect(mocks.fetch).toHaveBeenCalled());
+
+            expect(mocks.signUpUser).not.toHaveBeenCalled();
+            expect(draftWrite()!.data.userId).toBeNull();
+        });
+
+        it.each(["PayPal", "card"])("stops a password under 6 characters before a %s payment", async (method) => {
+            reload();
+            fireEvent.change(await box(), { target: { value: "abc" } });
+            if (method === "PayPal") await payPal();
+            else fireEvent.click(screen.getByRole("button", { name: "stripe-pay" }));
+
+            expect(await screen.findByText(/needs at least 6 characters, or leave it blank/)).toBeTruthy();
+            expect(mocks.signUpUser).not.toHaveBeenCalled();
+            expect(draftWrite()).toBeUndefined();
+            expect(mocks.fetch).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            ["the password is still in memory", { memory: true, over: {}, user: null }],
+            ["no password was typed", { memory: false, over: { passwordEntered: false }, user: null }],
+            ["no account was asked for", { memory: false, over: { createAccount: false }, user: null }],
+            ["the visitor is signed in", { memory: false, over: {}, user: { uid: "existing-uid" } }],
+            ["sign-in is still being checked", { memory: false, over: {}, user: null, loading: true }],
+        ])("does not ask when %s", async (_label, { memory, over, user, loading }: { memory: boolean; over: Record<string, unknown>; user: unknown; loading?: boolean }) => {
+            if (!memory) forgetBookingPassword();
+            mocks.auth = { user, loading };
+            seed(over);
+            render(<CheckoutPage />);
+            await screen.findByRole("button", { name: "stripe-pay" });
+            expect(screen.queryByLabelText("Re-enter your password")).toBeNull();
+        });
+
+        it("forgets the password once the account exists, having never stored it", async () => {
+            seed();
+            render(<CheckoutPage />);
+            await payPal();
+            await waitFor(() => expect(mocks.fetch).toHaveBeenCalled());
+
+            expect(heldBookingPassword()).toBe("");
+            const stored = JSON.stringify([{ ...sessionStorage }, { ...localStorage }]);
+            expect(stored).not.toContain("s3cret-pass");
         });
     });
 

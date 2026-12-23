@@ -3,6 +3,8 @@
  * Used by both /book (wizard) and /checkout pages.
  */
 
+import { forgetBookingPassword, holdBookingPassword } from "@/src/lib/bookings/bookingPassword";
+
 export const DRAFT_KEY = "dedes_booking_draft";
 
 export interface BookingDraft {
@@ -21,27 +23,44 @@ export interface BookingDraft {
     /** Base64 data-URL — raw File object is not serializable */
     photoPreview?: string;
     photoUrl?: string; // after uploading to Storage
-    // Account creation
-    password?: string;
+    // Account creation. The password itself is never part of the saved draft (see bookings/bookingPassword).
+    passwordEntered?: boolean;
     createAccount?: boolean;
 }
 
+/** A draft with the password alongside: in memory for account creation, or as older versions stored it. */
+export type DraftWithPassword = BookingDraft & { password?: string };
+
 export function saveDraft(draft: BookingDraft): void {
     try {
-        sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+        const safe: DraftWithPassword = { ...draft };
+        delete safe.password;
+        sessionStorage.setItem(DRAFT_KEY, JSON.stringify(safe));
     } catch { /* quota exceeded – silently ignore */ }
 }
 
 export function loadDraft(): BookingDraft | null {
     try {
         const raw = sessionStorage.getItem(DRAFT_KEY);
-        return raw ? (JSON.parse(raw) as BookingDraft) : null;
+        if (!raw) return null;
+        const draft = JSON.parse(raw) as DraftWithPassword;
+        if (draft.password !== undefined) {
+            // Saved by an older version of the page: move the password to memory and rewrite the draft without it.
+            if (draft.password) {
+                holdBookingPassword(draft.password);
+                draft.passwordEntered = true;
+            }
+            delete draft.password;
+            saveDraft(draft);
+        }
+        return draft;
     } catch {
         return null;
     }
 }
 
 export function clearDraft(): void {
+    forgetBookingPassword();
     try { 
         sessionStorage.removeItem(DRAFT_KEY);
         sessionStorage.removeItem("checkoutDraftId");
@@ -55,12 +74,12 @@ export function isDraftValid(draft: BookingDraft | null): draft is BookingDraft 
 }
 
 /** Draft fields that must never be written to Firestore (secrets and bulky client-only data). */
-const NON_PERSISTED_FIELDS = new Set(["password", "createAccount", "photoPreview", "inspirationPhoto"]);
+const NON_PERSISTED_FIELDS = new Set(["password", "passwordEntered", "createAccount", "photoPreview", "inspirationPhoto"]);
 
 /**
  * Returns a copy of the draft that is safe to store in Firestore: no password,
  * account-creation flags or raw photo data URL, and no undefined values.
- * Does not mutate the input (checkout still needs the password to create the account).
+ * Does not mutate the input.
  */
 export function sanitizeDraftForPersistence(draft: BookingDraft): Record<string, unknown> {
     const safe: Record<string, unknown> = {};
