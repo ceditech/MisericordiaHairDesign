@@ -10,8 +10,6 @@ env:
     value: "--max-old-space-size=4096"
   - variable: NEXT_TELEMETRY_DISABLED
     value: "1"
-  - variable: NEXT_PUBLIC_OWNER_DASH_UI
-    value: "stitch"
   - variable: NEXT_PUBLIC_FIREBASE_API_KEY
     value: "AIzaSyA5b3rBnDepFdZ-UpZYI0Po6IlFaPtHed8"
   - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN

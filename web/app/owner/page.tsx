@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import LegacyOwnerDashboard from "@/components/Owner/legacy/LegacyOwnerDashboard";
 import StitchOverview from "@/src/components/owner/stitch/StitchOverview";
 import DashboardShell from "@/src/components/owner/stitch/DashboardShell";
 import { Loader2 } from "lucide-react";
@@ -9,7 +8,6 @@ import { useIsMounted } from "@/src/hooks/useIsMounted";
 
 export default function OwnerPage() {
     const mounted = useIsMounted();
-
 
     if (!mounted) {
         return (
@@ -19,15 +17,9 @@ export default function OwnerPage() {
         );
     }
 
-    const isStitch = process.env.NEXT_PUBLIC_OWNER_DASH_UI === "stitch";
-
-    if (isStitch) {
-        return (
-            <DashboardShell>
-                <StitchOverview />
-            </DashboardShell>
-        );
-    }
-
-    return <LegacyOwnerDashboard />;
+    return (
+        <DashboardShell>
+            <StitchOverview />
+        </DashboardShell>
+    );
 }

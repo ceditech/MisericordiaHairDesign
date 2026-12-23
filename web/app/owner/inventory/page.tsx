@@ -4,12 +4,10 @@ import React from "react";
 import DashboardShell from "@/src/components/owner/stitch/DashboardShell";
 import StitchInventory from "@/src/components/owner/stitch/StitchInventory";
 import { Loader2 } from "lucide-react";
-import { redirect } from "next/navigation";
 import { useIsMounted } from "@/src/hooks/useIsMounted";
 
 export default function OwnerInventoryPage() {
     const mounted = useIsMounted();
-
 
     if (!mounted) {
         return (
@@ -19,16 +17,9 @@ export default function OwnerInventoryPage() {
         );
     }
 
-    const isStitch = process.env.NEXT_PUBLIC_OWNER_DASH_UI === "stitch";
-
-    if (isStitch) {
-        return (
-            <DashboardShell>
-                <StitchInventory />
-            </DashboardShell>
-        );
-    }
-
-    // In legacy mode, there is no inventory separate page (it was in the main dashboard tab) so redirect to owner root
-    redirect("/owner");
+    return (
+        <DashboardShell>
+            <StitchInventory />
+        </DashboardShell>
+    );
 }

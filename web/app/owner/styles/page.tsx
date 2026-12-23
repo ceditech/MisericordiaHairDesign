@@ -4,12 +4,10 @@ import React from "react";
 import DashboardShell from "@/src/components/owner/stitch/DashboardShell";
 import StitchStyles from "@/src/components/owner/stitch/StitchStyles";
 import { Loader2 } from "lucide-react";
-import { redirect } from "next/navigation";
 import { useIsMounted } from "@/src/hooks/useIsMounted";
 
 export default function OwnerStylesPage() {
     const mounted = useIsMounted();
-
 
     if (!mounted) {
         return (
@@ -19,16 +17,9 @@ export default function OwnerStylesPage() {
         );
     }
 
-    const isStitch = process.env.NEXT_PUBLIC_OWNER_DASH_UI === "stitch";
-
-    if (isStitch) {
-        return (
-            <DashboardShell>
-                <StitchStyles />
-            </DashboardShell>
-        );
-    }
-
-    // In legacy mode, there is no styles page so redirect to owner root
-    redirect("/owner");
+    return (
+        <DashboardShell>
+            <StitchStyles />
+        </DashboardShell>
+    );
 }
