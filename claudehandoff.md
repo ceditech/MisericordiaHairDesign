@@ -123,6 +123,24 @@ Check all eight: `npx firebase-tools apphosting:secrets:describe NAME --project 
 - **Demo data removed (done 5 Dec 2026; see section 5).** Backup and restore: runbook "Back up or restore Firestore". **"Show Seed Data" switch removed** (#89; live since 17 Dec 2026, #90): the Overview gear menu (its only item) and the `includeSeedData` parameter and filters in `subscribeToBookings`, `subscribeToBookingDrafts`, `subscribeToShopOrders` and the analytics hooks are gone, so the owner views now show every document in those collections. That is safe because the cleanup left no flagged records there (recount below); a guard test forbids the switch coming back. The `isSeedData` type fields, the seed-booking amount fallback in `ownerStats.ts` and the "Yes (Seed)" label in `StitchAppointments` were left alone (reads only, harmless) and can go in a later tidy-up. The 7 `blogPosts` keep their flag, and the Blog tab does not filter on it. The plan as carried out: the live database held demo records flagged `isSeedData: true`: 1,032 `bookings`, 782 `shopOrders`, 50 `customers` (counts 4 Dec 2026; no other collection except `blogPosts`). Keep the 7 `blogPosts`: they are flagged but are the real articles the owner's Blog tab shows (the public blog reads `data/blogPosts.ts`). Keep the 15 real-flow bookings and 6 real-flow shop orders. Steps, one approval each: (1) remove the dashboard's "Inject Seed Samples" button, `POST /api/admin/seed`, `src/lib/db/seed-dashboard.ts` and `scripts/run-seed.ts` (the seeder also rewrote the 9 product documents from built-in data, undoing owner edits); a guard test forbids them coming back (#86); (2) create a private bucket and `gcloud firestore export` the three collections; (3) dry run: count records that are both flagged and have a `seed_` id; (4) delete on the owner's explicit yes, recount (expect 15 bookings, 6 shop orders, 0 customers); (5) check the dashboard; (6) docs. The dashboard's "Show Seed Data" toggle and `includeSeedData` filters stayed until the data was gone; they have now been removed (see above).
 - **Firestore backups: on since 17 Dec 2026** (delete protection, 7-day point-in-time recovery, daily backups kept 14 days, Sunday backups kept 14 weeks; settings read back after enabling; runbook "Back up or restore Firestore"). **Restore drill passed 19 Dec 2026** (see section 5). Export and import rehearsed 22 Dec 2026 against a throwaway copy (never run against `(default)` itself). **Accounts and uploaded files:** backed up by hand since 22 Dec 2026 (see section 5). **To do:** the owner saves the password hash parameters; make new copies about monthly.
 
+**G. Open items logged 22 Dec 2026** (tick off here when done).
+
+| # | Item | Who |
+|---|---|---|
+| G1 | Dead product pictures on the shop page, pop-up and cart (4 of 9 products): **fixed in `fix/shop-pictures`** (`withShopPictures`: `imageUrl`, when set, is the main picture); not yet released. | code |
+| G2 | Remove any access the retired site still has in the Google account (Security → third-party connections). | owner |
+| G3 | Save the Authentication password hash parameters in a password manager. Restored passwords do not work without them. | owner |
+| G4 | Get the live Stripe and PayPal keys, then go live (section E). | owner, then code |
+| G5 | Make new copies of the uploaded files and the account export about monthly and before bulk changes (runbook). | owner asks, code runs |
+| G6 | Remove the legacy owner dashboard (decision 1; clears the 6 lint errors). | code |
+| G7 | Stop keeping the typed password in the booking draft in session storage (decision 2). | code |
+| G8 | Shrink photos at upload (decision 4). | code |
+| G9 | Success page: do not claim a receipt was emailed when it was not (decision 8). | code |
+| G10 | Add App Check before live payments (decision 3). | owner setup, then code |
+| G11 | Disable `STRIPE_WEBHOOK_SECRET` version 1 (decision 9; ask the owner right before). | code |
+| G12 | Real photos for the five products still on stock photos. | owner |
+| G13 | Answer decisions 5 and 10 (section 8). The old export can be restored until about 29 Dec 2026, which matters only for decision 5. | owner |
+
 ## 7. Gotchas (tools and environment)
 
 - Windows + Git Bash. Many files are CRLF: edit through Python that normalizes `\r\n` and restores it, or the Edit tool. New LF files only produce harmless warnings.
@@ -142,6 +160,8 @@ Check all eight: `npx firebase-tools apphosting:secrets:describe NAME --project 
 ## 8. Decisions on record (owner)
 
 Shop tax 8.25% + flat $15 shipping; bookings are not taxed (Texas); `AFFILIATE10` retired, affiliate codes live in Firestore `codes`; Firestore `products` is the source of truth; booking deposit rule ($50 + add-on deposits) unchanged; customer email is the owner's Gmail address (`CONTACT_EMAIL` in `src/content/legal.ts`); super admins are the owner's Gmail and `sales@edxstore.com` (for now); owner notification emails go to the Gmail address unless `OWNER_NOTIFICATION_EMAIL` is set; production domain is `misericordiahairdesign.com`; the app runs on the `misericordiahairdesign` Firebase project only.
+
+**6F decisions, accepted by the owner on 22 Dec 2026** (work tracked in section 6G): (1) remove the legacy owner dashboard; (2) stop storing the booking password in session storage; (3) add App Check before live payments; (4) shrink photos at upload; (6) keep `sales@edxstore.com` as super admin until payments are live, then remove it; (7) no staging project for now; (8) fix the receipt wording; (9) disable the old Stripe webhook secret, asking right before. **Awaiting an answer:** (5) whether the old booking drafts that held passwords belonged to real customers; (10) that US Central time and two owner accounts with no assistants are still right. The `braidPresets` orphan question is closed: that collection holds no documents.
 
 ## 9. Verification evidence
 
