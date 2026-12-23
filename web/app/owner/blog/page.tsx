@@ -4,12 +4,10 @@ import React from "react";
 import DashboardShell from "@/src/components/owner/stitch/DashboardShell";
 import StitchBlog from "@/src/components/owner/stitch/StitchBlog";
 import { Loader2 } from "lucide-react";
-import { redirect } from "next/navigation";
 import { useIsMounted } from "@/src/hooks/useIsMounted";
 
 export default function OwnerBlogPage() {
     const mounted = useIsMounted();
-
 
     if (!mounted) {
         return (
@@ -19,16 +17,9 @@ export default function OwnerBlogPage() {
         );
     }
 
-    const isStitch = process.env.NEXT_PUBLIC_OWNER_DASH_UI === "stitch";
-
-    if (isStitch) {
-        return (
-            <DashboardShell>
-                <StitchBlog />
-            </DashboardShell>
-        );
-    }
-
-    // Redirect to owner root if not in stitch mode
-    redirect("/owner");
+    return (
+        <DashboardShell>
+            <StitchBlog />
+        </DashboardShell>
+    );
 }

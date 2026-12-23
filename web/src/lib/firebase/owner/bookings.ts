@@ -1,4 +1,4 @@
-import { collection, query, orderBy, onSnapshot, doc, updateDoc, serverTimestamp, limit } from "firebase/firestore";
+import { collection, query, orderBy, onSnapshot, limit } from "firebase/firestore";
 import { getDb } from "../client";
 import type { OwnerBooking, OwnerBookingDraft } from "@/src/lib/owner/types";
 
@@ -30,10 +30,3 @@ export function subscribeToBookingDrafts(callback: (drafts: OwnerBookingDraft[])
     });
 }
 
-export async function cancelBooking(bookingId: string) {
-    const bookingRef = doc(db, "bookings", bookingId);
-    await updateDoc(bookingRef, {
-        status: "cancelled",
-        updatedAt: serverTimestamp()
-    });
-}
