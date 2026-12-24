@@ -145,10 +145,11 @@ Check all eight: `npx firebase-tools apphosting:secrets:describe NAME --project 
 | G14 | Booking: **a guest can no longer go on with a password under 6 characters** (the account could not be created, and they were booked as a guest without being told). Not yet released. | done |
 | G15 | A failed upload or save on the Styles screen shows no message (the error only goes to the browser console). | code |
 | G16 | Order link: **the share button is removed; the order lookup no longer returns the name or street address** (the page shows city, state and ZIP); the cart is emptied only in the browser that placed the order. Live since 23 Dec 2026 (#123, released as #124). Owner: place a sandbox shipping order and check that the cart empties, the page shows the town without the street and there is no share button. Anyone given the link can still see the total, the items in the lookup data and the town. | done |
-| G17 | Shop checkout asks guests for an account password (6 or more characters, box ticked by default, payment blocked until then) **and never creates the account**. Owner chose to make it real and optional (23 Dec 2026). Plan before building. | code |
+| G17 | Shop accounts are **real and optional**: the box starts unticked (guests pay with no password); if ticked, 6+ characters, and the account and `users` profile are created before the order so it appears in My account. An email that already has an account stops checkout with a message; card-payment errors are now shown. Release together with G18. Not yet released. | done |
 | G18 | "My account": **signed-in customers see their shop orders next to their bookings** at `/client/dashboard`, with a header link; log-in returns there; phones now have Login/Logout in the menu (there was none); the placeholder address on that page is replaced with "Manor, TX". Orders placed as a guest are not listed. Not yet released. | done |
 | G19 | Booking with account creation: if the email already has an account, the guest is booked as a guest without being told. | code |
 | G20 | On `/client/dashboard` the View Details, Reschedule and Book Again buttons do nothing. | code |
+| G21 | Loading or refreshing `/shop/checkout` directly sends the buyer to `/cart` (the saved cart is not loaded yet when the page decides it is empty). Seen on a local build; this also applies to the return from a cancelled payment. | code |
 
 ## 7. Gotchas (tools and environment)
 
