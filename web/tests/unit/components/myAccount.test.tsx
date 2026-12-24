@@ -71,6 +71,21 @@ describe("header", () => {
         expect(document.querySelectorAll('a[href="/client/dashboard"]')).toHaveLength(2); // desktop bar and menu
     });
 
+    // jsdom cannot measure width: the extra link needs more room, so the full bar waits for a wider screen.
+    it.each([
+        ["a signed-in customer", signedIn(), "xl"],
+        ["a visitor", {}, "lg"],
+        ["staff", signedIn("owner"), "lg"],
+    ])("switches between bar and menu at the right width for %s", (_who, auth, size) => {
+        Object.assign(mocks.auth, auth);
+        render(<Header />);
+        const bar = screen.getByRole("link", { name: "Contact" }).parentElement as HTMLElement;
+        const menu = screen.getByRole("button", { name: "Open menu" }).parentElement as HTMLElement;
+        expect(bar.className.split(" ")).toEqual(expect.arrayContaining(["hidden", `${size}:flex`]));
+        expect(menu.className.split(" ")).toContain(`${size}:hidden`);
+        expect(`${bar.className} ${menu.className}`).not.toContain(size === "xl" ? "lg:" : "xl:");
+    });
+
     it("keeps staff on their own Dashboard link", () => {
         Object.assign(mocks.auth, signedIn("owner"));
         render(<Header />);
