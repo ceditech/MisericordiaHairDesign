@@ -479,9 +479,12 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #122 | #121 release recorded (#120 live) |
 | #123 | Order link (handoff G16): share button removed; order lookup returns no name or street address; cart emptied only in the browser that placed the order. Rollback: revert; no payment-route, data or rules change. Released as #124 on 23 Dec 2026 |
 | #125 | #124 release recorded (#123 live) |
-| (this PR) | Booking step holds a guest until the account password has 6 or more characters or is empty (handoff G14); shop account and order history gaps logged (G17-G19). Rollback: revert; no data or rules change |
-| (next PR) | "My account" page shows the customer's own shop orders (handoff G18): new `GET /api/shop/orders/mine` (verified uid only), header link, phone-menu Login, working sign-in return. Rollback: revert; no data or rules change |
-| (next PR) | Shop checkout account is optional and really created (handoff G17); card-payment errors shown. Uses the existing sign-up and `users` self-create rule; no payment route or rules change. Rollback: revert; accounts already created stay as normal customer accounts |
+| #126 | Booking step holds a guest until the account password has 6 or more characters or is empty (handoff G14); shop account and order history gaps logged (G17-G19). Rollback: revert; no data or rules change |
+| #127 | "My account" page shows the customer's own shop orders (handoff G18): new `GET /api/shop/orders/mine` (verified uid only), header link, phone-menu Login, working sign-in return. Rollback: revert; no data or rules change |
+| #128 | Shop checkout account is optional and really created (handoff G17); card-payment errors shown. Uses the existing sign-up and `users` self-create rule; no payment route or rules change. Rollback: revert; accounts already created stay as normal customer accounts |
+| #130 | #129 release recorded (#126, #127 and #128 live) |
+| #131 | Shop checkout survives a refresh or direct open (handoff G21): waits for the saved cart, makes the order number once it loads, and says when a payment was cancelled. No payment route or rules change. Rollback: revert |
+| (next PR) | Signed-in customers get the menu below 1280 px so the header with "My account" fits (handoff G22). Rollback: revert |
 
 ### Open items
 

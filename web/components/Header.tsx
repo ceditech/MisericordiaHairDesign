@@ -44,6 +44,8 @@ export default function Header() {
         return pathname === href;
     };
 
+    const showMyAccount = mounted && !!user && !roleLoading && !canAccessDashboard(user, role);
+
     const navLinks = [
         { href: "/", label: "Home" },
         { href: "/blog", label: "Blog" },
@@ -52,7 +54,7 @@ export default function Header() {
         { href: "/products", label: "Products" },
         ...(mounted && canAccessDashboard(user, role) ? [{ href: "/owner", label: "Dashboard" }] : [{ href: "/affiliate", label: "Affiliates" }]),
         { href: "/contact", label: "Contact" },
-        ...(mounted && user && !roleLoading && !canAccessDashboard(user, role) ? [{ href: "/client/dashboard", label: "My account" }] : []),
+        ...(showMyAccount ? [{ href: "/client/dashboard", label: "My account" }] : []),
     ];
 
     const toggleTheme = () => {
@@ -120,7 +122,8 @@ export default function Header() {
                     </div>
 
                     {/* Desktop Navigation */}
-                    <div className="hidden lg:flex items-center space-x-6">
+                    {/* With "My account" the bar only fits from xl; below that the menu is used. */}
+                    <div className={`hidden ${showMyAccount ? "xl:flex" : "lg:flex"} items-center space-x-6`}>
                         {navLinks.map((link) => (
                             <Link
                                 key={link.href}
@@ -161,7 +164,7 @@ export default function Header() {
                     </div>
 
                     {/* Mobile Menu Button */}
-                    <div className="lg:hidden flex items-center gap-2">
+                    <div className={`${showMyAccount ? "xl:hidden" : "lg:hidden"} flex items-center gap-2`}>
                         {/* Cart Icon (Mobile) */}
                         <Link href="/cart" className="relative p-2 text-text-secondary hover:text-brand-primary transition-colors">
                             <span className="material-icons text-2xl">shopping_cart</span>

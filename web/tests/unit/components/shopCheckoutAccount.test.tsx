@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/src/lib/shop/cartStore", () => ({
     useCart: () => ({ cart: [{ productId: "p1", name: "Bonnet", priceCents: 1000, quantity: 1, image: "" }], cartTotal: 1000, cartCount: 1 }),
 }));
