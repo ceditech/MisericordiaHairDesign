@@ -136,6 +136,18 @@ describe("DetailsStep", () => {
         expect(screen.queryByText("Create an Account")).toBeNull();
     });
 
+    it("tells a guest the password rule, and says so as an error while it is too short", () => {
+        setup(form());
+        expect(screen.getByText("At least 6 characters. Leave it empty to book as a guest.")).toBeTruthy();
+        expect(screen.queryByRole("alert")).toBeNull();
+        cleanup();
+        setup(form({ password: "abc12" }));
+        expect(screen.getByRole("alert").textContent).toBe("Your password needs at least 6 characters, or leave it empty to book as a guest.");
+        cleanup();
+        setup(form({ password: "abc12", createAccount: false }));
+        expect(screen.queryByRole("alert")).toBeNull();
+    });
+
     it("shows the photo preview with a remove button, which calls onRemovePhoto", () => {
         const { onRemovePhoto } = setup(form({ photoPreview: "data:image/jpeg;base64,xx" }));
         expect(screen.getByAltText("Inspiration Preview")).toBeTruthy();

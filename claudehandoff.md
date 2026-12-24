@@ -37,7 +37,7 @@ A booking and shop site for **Misericordia Hair Designs**, a hair-braiding busin
 
 ## 4. Where things stand (5 Dec 2026)
 
-**Repo.** All work through PR #124 is merged. `main` was released sixteen times on 3-23 Dec 2026 (#72 audit remediation, #74 webhook fix, #77 Gmail callback, #79 reminders date, #84 stock field and docs #80-#82, #87 demo-data injection removed and docs #85, #90 seed switch removal with docs #88, #94 shop refunds with docs #91/#92, #97 payment label and product form fixes, #100 refund screen stock message with docs #98, #105 category dropdown with the restore-drill docs, #111 shop product pictures with the backup docs, #114 booking password kept out of the browser and legacy owner dashboard removed, #118 dashboard photos shrunk before upload, #121 success pages claim an email only when it was sent, #124 shop order link gives away less) and equals `feature/misericordia-hd` apart from the docs PR that records #124. `deploy/first-rollout` was deleted (its build fixes were already on `main` as #67 and #68).
+**Repo.** All work through PR #125 is merged. `main` was released sixteen times on 3-23 Dec 2026 (#72 audit remediation, #74 webhook fix, #77 Gmail callback, #79 reminders date, #84 stock field and docs #80-#82, #87 demo-data injection removed and docs #85, #90 seed switch removal with docs #88, #94 shop refunds with docs #91/#92, #97 payment label and product form fixes, #100 refund screen stock message with docs #98, #105 category dropdown with the restore-drill docs, #111 shop product pictures with the backup docs, #114 booking password kept out of the browser and legacy owner dashboard removed, #118 dashboard photos shrunk before upload, #121 success pages claim an email only when it was sent, #124 shop order link gives away less) and equals `feature/misericordia-hd` apart from the docs PR that records #124 (#125). `deploy/first-rollout` was deleted (its build fixes were already on `main` as #67 and #68).
 
 **Firebase project: `misericordiahairdesign`** (the old `dedesbraids-site` project is retired and must not reappear; a test enforces it). Web config, `.firebaserc` (`default` and `prod` both point at it) and `apphosting.yaml` agree (tests enforce it). Blaze billing is on.
 
@@ -142,9 +142,12 @@ Check all eight: `npx firebase-tools apphosting:secrets:describe NAME --project 
 | G11 | Disable `STRIPE_WEBHOOK_SECRET` version 1 (decision 9; ask the owner right before). | code |
 | G12 | Real photos for the five products still on stock photos. | owner |
 | G13 | Decisions 5 and 10: **answered 23 Dec 2026** (see the 6F decisions). Nothing needs restoring from the old export. | done |
-| G14 | The booking form accepts a password under 6 characters, then books the customer as a guest without saying the account was not created. | code |
+| G14 | Booking: **a guest can no longer go on with a password under 6 characters** (the account could not be created, and they were booked as a guest without being told). Not yet released. | done |
 | G15 | A failed upload or save on the Styles screen shows no message (the error only goes to the browser console). | code |
 | G16 | Order link: **the share button is removed; the order lookup no longer returns the name or street address** (the page shows city, state and ZIP); the cart is emptied only in the browser that placed the order. Live since 23 Dec 2026 (#123, released as #124). Owner: place a sandbox shipping order and check that the cart empties, the page shows the town without the street and there is no share button. Anyone given the link can still see the total, the items in the lookup data and the town. | done |
+| G17 | Shop checkout asks guests for an account password (6 or more characters, box ticked by default, payment blocked until then) **and never creates the account**. Owner chose to make it real and optional (23 Dec 2026). Plan before building. | code |
+| G18 | No page shows a customer their shop orders; nothing I found links to the booking history page (`/client/dashboard`), and its log-in link goes to `/shop/login`, which is 404. Owner chose a "My account" page with orders and bookings; ship with G17. | code |
+| G19 | Booking with account creation: if the email already has an account, the guest is booked as a guest without being told. | code |
 
 ## 7. Gotchas (tools and environment)
 
