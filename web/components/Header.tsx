@@ -215,7 +215,7 @@ export default function Header() {
                     </div>
                 </nav>
 
-                <div className="px-4 pb-2" onClick={() => setMobileMenuOpen(false)}>{AuthButton()}</div>
+                <div className="px-10 pb-2" onClick={() => setMobileMenuOpen(false)}>{AuthButton()}</div>
 
                 {/* Drawer Footer with CTA */}
                 <div className="p-6 border-t border-border">

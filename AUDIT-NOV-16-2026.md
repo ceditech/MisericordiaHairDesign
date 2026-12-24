@@ -481,6 +481,7 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #125 | #124 release recorded (#123 live) |
 | (this PR) | Booking step holds a guest until the account password has 6 or more characters or is empty (handoff G14); shop account and order history gaps logged (G17-G19). Rollback: revert; no data or rules change |
 | (next PR) | "My account" page shows the customer's own shop orders (handoff G18): new `GET /api/shop/orders/mine` (verified uid only), header link, phone-menu Login, working sign-in return. Rollback: revert; no data or rules change |
+| (next PR) | Shop checkout account is optional and really created (handoff G17); card-payment errors shown. Uses the existing sign-up and `users` self-create rule; no payment route or rules change. Rollback: revert; accounts already created stay as normal customer accounts |
 
 ### Open items
 

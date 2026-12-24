@@ -7,7 +7,9 @@ import Link from "next/link";
 import { useCart } from "@/src/lib/shop/cartStore";
 import { useAuth } from "@/src/providers/AuthProvider";
 import { getDb } from "@/src/lib/firebase/client";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { signUpUser } from "@/src/lib/firebase/auth";
+import { createShopAccount } from "@/src/lib/checkout/shopAccount";
 import { authFetch } from "@/src/lib/http/authFetch";
 import { SHOP_SHIPPING_FLAT_CENTS, computeShopTotals } from "@/src/lib/shop/orderPricing";
 import { rememberStartedOrder } from "@/src/lib/shop/startedOrder";
@@ -37,7 +39,7 @@ function ShopCheckoutInner() {
         state: "",
         zip: "",
         password: "",
-        createAccount: true,
+        createAccount: false,
     });
     
     const [fulfillmentType, setFulfillmentType] = useState<'pickup' | 'shipping'>('pickup');
@@ -132,6 +134,22 @@ function ShopCheckoutInner() {
     // The browser cannot write orders (and must not set prices). It sends product ids and
     // quantities; the server prices the order from the catalog and returns the real totals.
     const persistShopOrderToFirestore = async (id: string): Promise<void> => {
+        setErrorMsg(null);
+        // A guest who asked for an account gets it first, so the order is saved under it.
+        if (!user && checkoutData.createAccount) {
+            await createShopAccount(checkoutData, {
+                signUp: signUpUser,
+                writeProfile: (uid, customer) => setDoc(doc(getDb(), "users", uid), {
+                    userId: uid,
+                    email: customer.email.trim(),
+                    displayName: customer.name.trim(),
+                    phone: customer.phone,
+                    role: "client",
+                    createdAt: serverTimestamp(),
+                    updatedAt: serverTimestamp(),
+                }),
+            });
+        }
         const res = await authFetch("/api/shop/orders", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -381,12 +399,12 @@ function ShopCheckoutInner() {
                                 </div>
                                 <div>
                                     <h3 className="font-bold text-slate-900 dark:text-white">Create an Account</h3>
-                                    <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Recommended</p>
+                                    <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Optional</p>
                                 </div>
                             </div>
 
                             <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                                Save your order history and speed up future checkouts. You&apos;ll also be able to track your shipments!
+                                See your orders in My account and check out faster next time.
                             </p>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
@@ -414,10 +432,13 @@ function ShopCheckoutInner() {
                                                 <span className="material-icons text-white text-[14px]">check</span>
                                             </div>
                                         </div>
-                                        <span className="text-sm font-bold text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white transition-colors">Apply this password</span>
+                                        <span className="text-sm font-bold text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white transition-colors">Create an account with this password</span>
                                     </label>
                                 </div>
                             </div>
+                            <p className="text-sm text-slate-500">
+                                Already have an account? <Link href="/login?redirect=/shop/checkout" className="font-bold text-[#9F2D5C] hover:underline">Log in</Link>
+                            </p>
                             {checkoutData.createAccount && checkoutData.password.length > 0 && checkoutData.password.length < 6 && (
                                 <p className="text-[10px] text-red-500 font-bold ml-4">Password must be at least 6 characters</p>
                             )}
@@ -573,6 +594,7 @@ function ShopCheckoutInner() {
                                     shopOrderId={shopOrderId || undefined}
                                     amountCents={finalTotalCents}
                                     onBeforeRedirect={handleStripeBeforeRedirect}
+                                    onError={setErrorMsg}
                                 />
                             ) : (
                                 <div className="space-y-4">

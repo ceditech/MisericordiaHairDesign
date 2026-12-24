@@ -15,6 +15,7 @@ const user = { uid: "u1" };
 const profile = { name: "Ada", email: "ada@example.com", phone: "(214) 555-0100" };
 vi.mock("@/src/providers/AuthProvider", () => ({ useAuth: () => ({ user, profile }) }));
 vi.mock("@/src/lib/firebase/client", () => ({ getDb: () => ({}) }));
+vi.mock("@/src/lib/firebase/auth", () => ({ signUpUser: vi.fn() }));
 vi.mock("firebase/firestore", () => ({ doc: vi.fn(), getDoc: vi.fn() }));
 vi.mock("@/src/lib/http/authFetch", () => ({ authFetch: mocks.authFetch }));
 vi.mock("@/components/ui/AppImage", () => ({ AppImage: () => null }));
