@@ -1,6 +1,7 @@
 import { formatUSPhone, isValidUSPhone } from "@/src/lib/utils";
 import type { BookingFormData } from "@/src/lib/bookings/useBookingDraft";
 import { AppImage } from "@/components/ui/AppImage";
+import { isPasswordTooShort } from "@/src/lib/bookings/stepValidity";
 
 interface DetailsStepProps {
     bookingData: BookingFormData;
@@ -94,6 +95,8 @@ export function DetailsStep({ bookingData, update, isSignedIn, photoError, onPho
                                         onChange={(e) => update({ password: e.target.value })}
                                         className="w-full bg-white dark:bg-slate-900 border-none rounded-2xl p-4 focus:ring-2 focus:ring-[#9F2D5C] outline-none"
                                         placeholder="••••••••"
+                                        aria-describedby="booking-password-rule"
+                                        aria-invalid={isPasswordTooShort(bookingData)}
                                     />
                                 </div>
                                 <div className="flex items-end pb-3">
@@ -113,6 +116,15 @@ export function DetailsStep({ bookingData, update, isSignedIn, photoError, onPho
                                     </label>
                                 </div>
                             </div>
+                            {isPasswordTooShort(bookingData) ? (
+                                <p id="booking-password-rule" role="alert" className="text-xs font-bold text-red-500">
+                                    Your password needs at least 6 characters, or leave it empty to book as a guest.
+                                </p>
+                            ) : (
+                                <p id="booking-password-rule" className="text-xs text-slate-500">
+                                    At least 6 characters. Leave it empty to book as a guest.
+                                </p>
+                            )}
                         </div>
                     )}
 
