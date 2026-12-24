@@ -151,7 +151,7 @@ Check all eight: `npx firebase-tools apphosting:secrets:describe NAME --project 
 | G19 | Booking with account creation: if the email already has an account, the guest is booked as a guest without being told. | code |
 | G20 | On `/client/dashboard` the View Details, Reschedule and Book Again buttons do nothing. | code |
 | G21 | Shop checkout **no longer sends the buyer to `/cart` when opened or refreshed** (it waited neither for the saved cart nor to make the order number), and a cancelled payment says the cart is still there. Not yet released. | done |
-| G22 | With the "My account" link (signed-in customers), the desktop header is too wide at about 1024-1100 px and pushes "Book Now" off the screen. Measured by adding the link to a local build at 1024, 1100 (slightly over) and 1280 px (fits); live since #129. | code |
+| G22 | Header: signed-in customers (who also get "My account") now see the full desktop bar from 1280 px and the menu below that, so "Book Now" is no longer pushed off the screen at about 1024-1100 px. Visitors and staff are unchanged (bar from 1024 px). Checked by putting a local build into the signed-in layout by hand, not by signing in. Not yet released. | done |
 
 ## 7. Gotchas (tools and environment)
 
