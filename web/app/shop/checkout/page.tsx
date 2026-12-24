@@ -2,7 +2,7 @@
 
 import { errorMessage, isAbortError } from "@/src/lib/errors";
 import { useState, useEffect, useRef, Suspense } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useCart } from "@/src/lib/shop/cartStore";
 import { useAuth } from "@/src/providers/AuthProvider";
@@ -26,7 +26,8 @@ function formatCents(cents: number) {
 }
 
 function ShopCheckoutInner() {
-    const { cart, cartTotal, cartCount } = useCart();
+    const { cart, cartTotal, cartCount, isLoaded: cartLoaded } = useCart();
+    const paymentCancelled = useSearchParams().get("cancelled") === "true";
     const { user, profile } = useAuth();
     const router = useRouter();
 
@@ -86,12 +87,12 @@ function ShopCheckoutInner() {
     // Stable ID for this shop checkout session (persisted as draft before payment)
     const [shopOrderId, setShopOrderId] = useState<string | null>(null);
 
-    // Generate a stable shopOrderId on mount (once cart is populated)
+    // One shopOrderId per visit, made once the cart has items (it may still be loading at first)
     useEffect(() => {
         if (cartCount > 0) {
-            setShopOrderId(`shop_${crypto.randomUUID()}`);
+            setShopOrderId((current) => current ?? `shop_${crypto.randomUUID()}`);
         }
-    }, []);
+    }, [cartCount]);
 
     // Redirect if cart is empty
     useEffect(() => {
@@ -103,11 +104,11 @@ function ShopCheckoutInner() {
             }
         };
 
-        if (cartCount === 0 && flowStatus === "idle" && !hasRedirected.current) {
+        if (cartLoaded && cartCount === 0 && flowStatus === "idle" && !hasRedirected.current) {
             hasRedirected.current = true;
             safePush("/cart");
         }
-    }, [cartCount, flowStatus, router]);
+    }, [cartLoaded, cartCount, flowStatus, router]);
 
     // ── Pre-fill from Auth Profile ────────────────────────────────────────────
     useEffect(() => {
@@ -251,6 +252,12 @@ function ShopCheckoutInner() {
             <h1 className="text-4xl sm:text-5xl font-black text-slate-900 dark:text-white mb-12 italic uppercase tracking-tighter">
                 Checkout
             </h1>
+
+            {paymentCancelled && (
+                <p role="status" className="-mt-6 mb-12 p-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-bold text-slate-600 dark:text-slate-300">
+                    Payment was cancelled. Your cart is still here.
+                </p>
+            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
                 {/* Left: Form */}

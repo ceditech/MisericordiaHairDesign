@@ -150,7 +150,8 @@ Check all eight: `npx firebase-tools apphosting:secrets:describe NAME --project 
 | G18 | "My account": **signed-in customers see their shop orders next to their bookings** at `/client/dashboard`, with a header link; log-in returns there; phones now have Login/Logout in the menu (there was none); the placeholder address on that page is replaced with "Manor, TX". Orders placed as a guest are not listed. Live since 24 Dec 2026 (#127, released as #129); not yet seen signed in on the live site. | done |
 | G19 | Booking with account creation: if the email already has an account, the guest is booked as a guest without being told. | code |
 | G20 | On `/client/dashboard` the View Details, Reschedule and Book Again buttons do nothing. | code |
-| G21 | Loading or refreshing `/shop/checkout` directly sends the buyer to `/cart` (the saved cart is not loaded yet when the page decides it is empty). Seen on a local build; this also applies to the return from a cancelled payment. | code |
+| G21 | Shop checkout **no longer sends the buyer to `/cart` when opened or refreshed** (it waited neither for the saved cart nor to make the order number), and a cancelled payment says the cart is still there. Not yet released. | done |
+| G22 | With the "My account" link (signed-in customers), the desktop header is too wide at about 1024-1100 px and pushes "Book Now" off the screen. Measured by adding the link to a local build at 1024, 1100 (slightly over) and 1280 px (fits); live since #129. | code |
 
 ## 7. Gotchas (tools and environment)
 
