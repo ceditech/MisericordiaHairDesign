@@ -114,6 +114,21 @@ describe("booking wizard", () => {
         expect(mocks.push).toHaveBeenCalledWith("/checkout");
     });
 
+    it("holds a guest on the details step while the password is too short for an account", () => {
+        sessionStorage.setItem("dedes_booking_draft", JSON.stringify({
+            styleId: "box", currentStep: 3, date: "November 25, 2026", time: "10:00 AM", name: "Ada", email: "a@b.co", phone: "(214) 555-0100",
+        }));
+        render(<BookingPage />);
+        const password = screen.getByPlaceholderText("\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022");
+
+        fireEvent.change(password, { target: { value: "abc12" } });
+        expect(continueBtn("Continue to Next Step").disabled).toBe(true);
+        fireEvent.change(password, { target: { value: "abc123" } });
+        expect(continueBtn("Continue to Next Step").disabled).toBe(false);
+        fireEvent.change(password, { target: { value: "" } });
+        expect(continueBtn("Continue to Next Step").disabled).toBe(false);
+    });
+
     it("saves the draft for the checkout page as the visitor goes", async () => {
         render(<BookingPage />);
         fireEvent.click(screen.getByText("Box Braids"));

@@ -292,6 +292,9 @@ function BookingPageInner() {
         name: bookingData.name,
         email: bookingData.email,
         phone: bookingData.phone,
+        isSignedIn: !!user,
+        createAccount: bookingData.createAccount,
+        password: bookingData.password,
     });
 
     const updateBooking = (patch: Partial<BookingFormData>) => setBookingData((prev) => ({ ...prev, ...patch }));

@@ -119,7 +119,7 @@ describe("calendar", () => {
 });
 
 describe("isStepValid", () => {
-    const base = { hasStyle: true, date: "November 21, 2026", time: "10:00 AM", name: "Ada", email: "a@b.co", phone: "(214) 555-0100" };
+    const base = { hasStyle: true, date: "November 21, 2026", time: "10:00 AM", name: "Ada", email: "a@b.co", phone: "(214) 555-0100", isSignedIn: false, createAccount: true, password: "" };
 
     it("step 1 needs a style", () => {
         expect(isStepValid(1, base)).toBe(true);
@@ -137,6 +137,16 @@ describe("isStepValid", () => {
         expect(isStepValid(3, { ...base, name: "  " })).toBe(false);
         expect(isStepValid(3, { ...base, email: "" })).toBe(false);
         expect(isStepValid(3, { ...base, phone: "555-0100" })).toBe(false);
+    });
+
+    it.each([
+        ["no password, so booking as a guest", {}, true],
+        ["6 characters", { password: "abc123" }, true],
+        ["5 characters", { password: "abc12" }, false],
+        ["5 characters but no account asked for", { password: "abc12", createAccount: false }, true],
+        ["5 characters left over after signing in", { password: "abc12", isSignedIn: true }, true],
+    ])("step 3 with %s", (_label, over, expected) => {
+        expect(isStepValid(3, { ...base, ...over })).toBe(expected);
     });
 
     it("step 4 is always valid; unknown steps are not", () => {

@@ -25,7 +25,7 @@ export default function Header() {
     const pathname = usePathname();
     const { theme, setTheme, resolvedTheme } = useTheme();
     const { cartCount } = useCart();
-    const { user, role, signOut } = useAuth();
+    const { user, role, roleLoading, signOut } = useAuth();
 
 
     // Close the mobile menu when the route changes
@@ -52,6 +52,7 @@ export default function Header() {
         { href: "/products", label: "Products" },
         ...(mounted && canAccessDashboard(user, role) ? [{ href: "/owner", label: "Dashboard" }] : [{ href: "/affiliate", label: "Affiliates" }]),
         { href: "/contact", label: "Contact" },
+        ...(mounted && user && !roleLoading && !canAccessDashboard(user, role) ? [{ href: "/client/dashboard", label: "My account" }] : []),
     ];
 
     const toggleTheme = () => {
@@ -213,6 +214,8 @@ export default function Header() {
                         ))}
                     </div>
                 </nav>
+
+                <div className="px-10 pb-2" onClick={() => setMobileMenuOpen(false)}>{AuthButton()}</div>
 
                 {/* Drawer Footer with CTA */}
                 <div className="p-6 border-t border-border">

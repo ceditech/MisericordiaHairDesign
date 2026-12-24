@@ -477,7 +477,11 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #119 | #118 release recorded (#116 photo shrinking live on 23 Dec 2026) |
 | #120 | Success pages claim an email only when it is known to be sent (6F decision 8): shop receipt wording follows the order record; booking page placeholder message and sample-email preview removed. Rollback: revert; no payment, data or rules change. Released as #121 on 23 Dec 2026 |
 | #122 | #121 release recorded (#120 live) |
-| (this PR) | Order link (handoff G16): share button removed; order lookup returns no name or street address; cart emptied only in the browser that placed the order. Rollback: revert; no payment-route, data or rules change |
+| #123 | Order link (handoff G16): share button removed; order lookup returns no name or street address; cart emptied only in the browser that placed the order. Rollback: revert; no payment-route, data or rules change. Released as #124 on 23 Dec 2026 |
+| #125 | #124 release recorded (#123 live) |
+| (this PR) | Booking step holds a guest until the account password has 6 or more characters or is empty (handoff G14); shop account and order history gaps logged (G17-G19). Rollback: revert; no data or rules change |
+| (next PR) | "My account" page shows the customer's own shop orders (handoff G18): new `GET /api/shop/orders/mine` (verified uid only), header link, phone-menu Login, working sign-in return. Rollback: revert; no data or rules change |
+| (next PR) | Shop checkout account is optional and really created (handoff G17); card-payment errors shown. Uses the existing sign-up and `users` self-create rule; no payment route or rules change. Rollback: revert; accounts already created stay as normal customer accounts |
 
 ### Open items
 
