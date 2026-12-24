@@ -21,6 +21,8 @@ interface CartContextType {
     clearCart: () => void;
     cartCount: number;
     cartTotal: number;
+    /** False until the saved cart has been read; an empty cart means nothing before that. */
+    isLoaded: boolean;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -121,6 +123,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 clearCart,
                 cartCount,
                 cartTotal,
+                isLoaded,
             }}
         >
             {children}
