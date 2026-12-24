@@ -146,8 +146,9 @@ Check all eight: `npx firebase-tools apphosting:secrets:describe NAME --project 
 | G15 | A failed upload or save on the Styles screen shows no message (the error only goes to the browser console). | code |
 | G16 | Order link: **the share button is removed; the order lookup no longer returns the name or street address** (the page shows city, state and ZIP); the cart is emptied only in the browser that placed the order. Live since 23 Dec 2026 (#123, released as #124). Owner: place a sandbox shipping order and check that the cart empties, the page shows the town without the street and there is no share button. Anyone given the link can still see the total, the items in the lookup data and the town. | done |
 | G17 | Shop checkout asks guests for an account password (6 or more characters, box ticked by default, payment blocked until then) **and never creates the account**. Owner chose to make it real and optional (23 Dec 2026). Plan before building. | code |
-| G18 | No page shows a customer their shop orders; nothing I found links to the booking history page (`/client/dashboard`), and its log-in link goes to `/shop/login`, which is 404. Owner chose a "My account" page with orders and bookings; ship with G17. | code |
+| G18 | "My account": **signed-in customers see their shop orders next to their bookings** at `/client/dashboard`, with a header link; log-in returns there; phones now have Login/Logout in the menu (there was none); the placeholder address on that page is replaced with "Manor, TX". Orders placed as a guest are not listed. Not yet released. | done |
 | G19 | Booking with account creation: if the email already has an account, the guest is booked as a guest without being told. | code |
+| G20 | On `/client/dashboard` the View Details, Reschedule and Book Again buttons do nothing. | code |
 
 ## 7. Gotchas (tools and environment)
 

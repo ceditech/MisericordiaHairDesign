@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useAuth } from "@/src/providers/AuthProvider";
 import { getUserBookingHistory, BookingRecord } from "@/src/lib/firebase/userBookings";
 import { Card, Badge } from "@/components/ui";
+import { MyOrders } from "@/components/account/MyOrders";
 import { Calendar, Clock, User, LogOut, MapPin, Sparkles, Scissors, RefreshCw } from "lucide-react";
 import Link from "next/link";
 
@@ -56,7 +57,7 @@ export default function ClientDashboardPage() {
                     Please log in to view your bookings, reschedule appointments, and manage your profile.
                 </p>
                 <Link
-                    href="/shop/login?redirect=/client/dashboard"
+                    href="/login?redirect=/client/dashboard"
                     className="inline-flex bg-[#9F2D5C] hover:bg-[#B8326A] text-white py-4 px-8 rounded-2xl items-center gap-3 font-black transition-all active:scale-[0.98]"
                 >
                     Sign In
@@ -145,6 +146,8 @@ export default function ClientDashboardPage() {
                             </div>
                         </div>
                     )}
+
+                    <MyOrders />
                 </div>
 
                 {/* Right Column: Quick Links & Info */}
@@ -168,12 +171,8 @@ export default function ClientDashboardPage() {
                         </h3>
                         <p className="text-slate-500 text-sm leading-relaxed mb-4">
                             MHDESIGNS&apos;s Braids Studio<br />
-                            123 Beauty Avenue<br />
-                            Braid City, NY 10001
+                            Manor, TX
                         </p>
-                        <a href="#" className="text-sm font-bold text-[#9F2D5C] hover:underline">
-                            Get Directions
-                        </a>
                     </Card>
                 </div>
             </div>

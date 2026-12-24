@@ -480,6 +480,7 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #123 | Order link (handoff G16): share button removed; order lookup returns no name or street address; cart emptied only in the browser that placed the order. Rollback: revert; no payment-route, data or rules change. Released as #124 on 23 Dec 2026 |
 | #125 | #124 release recorded (#123 live) |
 | (this PR) | Booking step holds a guest until the account password has 6 or more characters or is empty (handoff G14); shop account and order history gaps logged (G17-G19). Rollback: revert; no data or rules change |
+| (next PR) | "My account" page shows the customer's own shop orders (handoff G18): new `GET /api/shop/orders/mine` (verified uid only), header link, phone-menu Login, working sign-in return. Rollback: revert; no data or rules change |
 
 ### Open items
 

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useAuth } from "@/src/hooks/useAuth";
 import { signInUser, signInWithGoogle, signUpUser } from "@/src/lib/firebase/auth";
 import { canAccessDashboard } from "@/src/lib/auth/dashboardAccess";
+import { safeRedirectPath } from "@/src/lib/auth/redirect";
 import { getDb } from "@/src/lib/firebase/client";
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { Button, Input, Card } from "@/components/ui";
@@ -39,7 +40,7 @@ export default function LoginPage() {
             if (canAccessDashboard(user, role)) {
                 safePush("/owner");
             } else {
-                safePush("/");
+                safePush(safeRedirectPath(new URLSearchParams(window.location.search).get("redirect")) ?? "/");
                 showToast("Logged in successfully", "success");
             }
         }
