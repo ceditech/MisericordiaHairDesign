@@ -154,6 +154,7 @@ Check all eight: `npx firebase-tools apphosting:secrets:describe NAME --project 
 | G21 | Shop checkout **no longer sends the buyer to `/cart` when opened or refreshed** (it waited neither for the saved cart nor to make the order number), and a cancelled payment says the cart is still there. Live since 24 Dec 2026 (#131, released as #133). Owner: cancel a sandbox card payment and check you return to checkout with the cart. | done |
 | G22 | Header: signed-in customers (who also get "My account") now see the full desktop bar from 1280 px and the menu below that, so "Book Now" is no longer pushed off the screen at about 1024-1100 px. Visitors and staff are unchanged (bar from 1024 px). Checked by putting a local build into the signed-in layout by hand, not by signing in. Live since 24 Dec 2026 (#132, released as #133). Owner: sign in as a customer on a tablet held sideways and check nothing is off the screen. | done |
 | G23 | There is no "Forgot password" link or reset anywhere on the site; a customer who forgot theirs can only book or buy as a guest. | code |
+| G24 | The site gives two locations: the footer, contact page and legal text use the Dallas street address (`src/content/legal.ts`), while booking success, shop pickup, the privacy page, My account and several emails say "Manor, TX" (My account was set to it in #127). Owner: say which is right. | owner, then code |
 
 ## 7. Gotchas (tools and environment)
 
