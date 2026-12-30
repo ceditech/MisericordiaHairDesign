@@ -7,7 +7,10 @@ export const CONTACT_PHONE = "(945) 275-4778";
 /** `href` for a tap-to-call link to CONTACT_PHONE. */
 export const CONTACT_PHONE_TEL = "tel:+19452754778";
 export const LOCATION = "Dallas, TX";
-export const FULL_ADDRESS = "1931 Market Center Boulevard, Dallas, TX 75207";
+// Public street address only. This repository is public: never add building access details.
+export const FULL_ADDRESS = "1810 Commerce Street, Dallas, TX 75201";
+/** Latitude and longitude of FULL_ADDRESS, for the map pin. Change the two together. */
+export const MAP_COORDINATES: [number, number] = [32.78048, -96.796];
 export const BUSINESS_NAME = "Misericordia Hair Design";
 
 // ─── Deposit ──────────────────────────────────────────────────────────────────

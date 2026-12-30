@@ -1,4 +1,5 @@
 ﻿import Link from "next/link";
+import { FULL_ADDRESS } from "@/src/content/legal";
 
 export default function PaymentPage() {
     return (
@@ -52,9 +53,7 @@ export default function PaymentPage() {
                     <div>
                         <p className="font-bold">MHDESIGNS&apos;s Braids Salon</p>
                         <p className="text-slate-600 dark:text-slate-400">
-                            123 Braid Ave, Suite 100
-                            <br />
-                            New York, NY 10001
+                            {FULL_ADDRESS}
                         </p>
                         <p className="text-slate-600 dark:text-slate-400 mt-2">(555) 123-4567</p>
                     </div>

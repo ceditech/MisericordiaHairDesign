@@ -486,7 +486,8 @@ Single source of truth for what is merged. Branch: `feature/misericordia-hd` (al
 | #131 | Shop checkout survives a refresh or direct open (handoff G21): waits for the saved cart, makes the order number once it loads, and says when a payment was cancelled. No payment route or rules change. Rollback: revert |
 | #132 | Signed-in customers get the menu below 1280 px so the header with "My account" fits (handoff G22). Rollback: revert |
 | #134 | #133 release recorded (#131 and #132 live) |
-| (this PR) | Booking stops before payment when the account a guest asked for cannot be made (handoff G19); logs the missing password reset (G23). No payment route or rules change. Rollback: revert; accounts and bookings are unaffected |
+| #135 | Booking stops before payment when the account a guest asked for cannot be made (handoff G19); logs the missing password reset (G23). No payment route or rules change. Rollback: revert; accounts and bookings are unaffected |
+| (this PR) | One salon address everywhere, map pin moved, receipts carry the street address only (handoff G24); logs G25 and G26. No payment, auth or rules change. Rollback: revert |
 
 ### Open items
 

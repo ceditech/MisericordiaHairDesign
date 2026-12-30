@@ -8,6 +8,7 @@ import { Search, ShoppingCart, Info, Filter, ArrowUpDown } from "lucide-react";
 import { subscribeToProducts } from "@/src/lib/firebase/ownerService";
 import { AppImage } from "@/components/ui/AppImage";
 import { withShopPictures } from "@/src/lib/shop/productPicture";
+import { FULL_ADDRESS } from "@/src/content/legal";
 
 export default function ProductsPage() {
     const [products, setProducts] = useState<Product[]>([]);
@@ -217,7 +218,7 @@ export default function ProductsPage() {
                     </div>
                     <h2 className="text-2xl font-black text-slate-900 dark:text-white mb-4">In-Studio Pickup</h2>
                     <p className="text-slate-500 dark:text-slate-400 mb-0 leading-relaxed">
-                        Currently, all online orders are for in-studio pickup at our Manor, TX location. Shipping options are coming soon!
+                        Currently, all online orders are for in-studio pickup at {FULL_ADDRESS}. Shipping options are coming soon!
                     </p>
                 </div>
             </div>

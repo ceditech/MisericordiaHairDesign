@@ -8,6 +8,7 @@ import { BRAID_STYLES } from "@/src/lib/styles";
 import { buildIcs, downloadIcs } from "@/src/lib/calendar/ics";
 import { useToast, Button, Badge } from "@/components/ui";
 import { capturePayPalBooking } from "@/src/lib/bookings/capturePayPalBooking";
+import { FULL_ADDRESS } from "@/src/content/legal";
 
 function SuccessPageInner() {
     const searchParams = useSearchParams();
@@ -125,7 +126,7 @@ function SuccessPageInner() {
         const icsContent = buildIcs({
             title: `Braiding Appointment: ${booking.styleName}`,
             description: `Appointment for ${booking.clientName} at Misericordia Hair Designs.`,
-            location: "Misericordia Hair Designs, Manor, TX",
+            location: `Misericordia Hair Designs, ${FULL_ADDRESS}`,
             startISO: `${booking.date} ${booking.time}`,
             durationMins: style?.duration.includes("8-12") ? 600 : 300 // estimate
         });

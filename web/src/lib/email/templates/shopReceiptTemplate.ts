@@ -1,4 +1,5 @@
 import { escapeHtml } from "@/src/lib/html";
+import { FULL_ADDRESS } from "@/src/content/legal";
 
 /** The parts of a paid shop order used by the receipt emails. */
 export interface ShopReceiptOrder {
@@ -79,7 +80,7 @@ export function generateShopReceiptEmail(order: ShopReceiptOrder, orderId: strin
     </table>
     <p style="margin:20px 0 0;font-size:14px;color:#475569;">${fulfillment}</p>
   </div>
-  <div style="text-align:center;padding:24px;color:#94a3b8;font-size:13px;border-top:1px solid #f1f5f9;">Misericordia Hair Design · Manor, TX</div>
+  <div style="text-align:center;padding:24px;color:#94a3b8;font-size:13px;border-top:1px solid #f1f5f9;">Misericordia Hair Design · ${FULL_ADDRESS}</div>
 </div>
 </body></html>`;
 }
