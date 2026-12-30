@@ -6,7 +6,7 @@ import { Button, Badge, Input, Card, Accordion, useToast } from "@/components/ui
 import { Users, Gift, CheckCircle, Copy, Mail, ChevronRight, HelpCircle, Phone, ShieldCheck, Coins, Sparkles } from "lucide-react";
 import { AffiliateType, AffiliateProfile } from "@/src/lib/affiliate/types";
 import { createAffiliateProfile, sendAffiliateCodeEmail } from "@/src/lib/affiliate/affiliateService";
-import { CONTACT_PHONE, CONTACT_PHONE_TEL, CONTACT_EMAIL } from "@/src/content/legal";
+import { CONTACT_PHONE, CONTACT_PHONE_TEL, CONTACT_EMAIL, LOCATION } from "@/src/content/legal";
 
 export default function AffiliatePage() {
     const { showToast } = useToast();
@@ -204,7 +204,7 @@ export default function AffiliatePage() {
                             <div className="aspect-[4/5] rounded-[2.5rem] bg-gradient-to-br from-slate-800 to-slate-950 border border-slate-700/50 p-12 flex flex-col justify-center items-center text-center shadow-2xl relative">
                                 <Sparkles className="text-[#9F2D5C] mb-8 animate-pulse" size={64} />
                                 <h4 className="text-3xl font-black italic uppercase tracking-tighter mb-4">Refer. Earn. Repeat.</h4>
-                                <p className="text-slate-400 mb-10 text-sm leading-relaxed">Join hundreds of stylists and enthusiasts earning rewards with the most generous affiliate program in Manor, TX.</p>
+                                <p className="text-slate-400 mb-10 text-sm leading-relaxed">Join hundreds of stylists and enthusiasts earning rewards with the most generous affiliate program in {LOCATION}.</p>
                                 <div className="p-4 bg-white/5 rounded-2xl border border-white/10 w-full">
                                     <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#9F2D5C] mb-2">Next Payout Window</p>
                                     <p className="text-xl font-bold">End of Month</p>

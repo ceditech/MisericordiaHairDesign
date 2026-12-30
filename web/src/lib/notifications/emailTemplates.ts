@@ -1,4 +1,5 @@
 import { getAppUrl } from "@/src/lib/config/appUrl";
+import { FULL_ADDRESS } from "@/src/content/legal";
 
 interface EmailData {
     subject: string;
@@ -34,7 +35,7 @@ Details:
 - Time: ${timeStr}
 - Date: ${dateStr}
 
-Location: Misericordia Hair Design, Manor, TX
+Location: Misericordia Hair Design, ${FULL_ADDRESS}
 
 If you need to reschedule or cancel, please let us know at least 24 hours in advance as per our policy.
 
@@ -52,7 +53,7 @@ We look forward to seeing you!
         <ul style="list-style: none; padding: 0;">
             <li><strong>Service:</strong> ${booking.styleName || booking.service}</li>
             <li><strong>When:</strong> ${dateStr} at ${timeStr}</li>
-            <li><strong>Location:</strong> Misericordia Hair Design, Manor, TX</li>
+            <li><strong>Location:</strong> Misericordia Hair Design, ${FULL_ADDRESS}</li>
         </ul>
     </div>
 
@@ -61,7 +62,7 @@ We look forward to seeing you!
     </p>
 
     <p style="margin-top: 30px; font-size: 14px; color: #888;">
-        Misericordia Hair Design, Manor, TX<br>
+        Misericordia Hair Design, ${FULL_ADDRESS}<br>
         Questions? Reply to this email.
     </p>
 </div>

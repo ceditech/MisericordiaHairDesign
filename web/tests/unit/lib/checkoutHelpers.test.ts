@@ -3,7 +3,7 @@ import type { BookingDraft, DraftWithPassword } from "@/src/lib/bookingDraft";
 import { calculateBookingPrice } from "@/src/lib/pricing";
 import { normalizePromoCode, promoDiscountPercent } from "@/src/lib/checkout/promo";
 import { parsePhotoDataUrl, resolveInspirationPhotoUrl } from "@/src/lib/checkout/photo";
-import { attemptAccountCreation } from "@/src/lib/checkout/accountCreation";
+import { AccountNotCreatedError, attemptAccountCreation } from "@/src/lib/checkout/accountCreation";
 import { createPayPalOrder } from "@/src/lib/checkout/paypal";
 import { buildBookingDraftDocument, buildConfirmedBooking } from "@/src/lib/checkout/draftDocument";
 
@@ -135,9 +135,15 @@ describe("attemptAccountCreation", () => {
         expect(deps.signUp).not.toHaveBeenCalled();
     });
 
-    it("keeps going as a guest when the email is taken or sign-up fails otherwise", async () => {
-        await expect(attemptAccountCreation(false, draft, make({ signUp: vi.fn().mockRejectedValue({ code: "auth/email-already-in-use" }) }))).resolves.toBeNull();
-        await expect(attemptAccountCreation(false, draft, make({ signUp: vi.fn().mockRejectedValue(new Error("boom")) }))).resolves.toBeNull();
+    it.each([
+        ["the email already has an account", { code: "auth/email-already-in-use" }, "email-in-use"],
+        ["sign-up fails for another reason", new Error("boom"), "failed"],
+    ])("says why no account was made when %s", async (_label, failure, reason) => {
+        const deps = make({ signUp: vi.fn().mockRejectedValue(failure) });
+        const error = await attemptAccountCreation(false, draft, deps).then(() => null, (e: unknown) => e);
+        expect(error).toBeInstanceOf(AccountNotCreatedError);
+        expect((error as AccountNotCreatedError).reason).toBe(reason);
+        expect(deps.writeProfile).not.toHaveBeenCalled();
     });
 
     it("throws a message for an invalid email", async () => {

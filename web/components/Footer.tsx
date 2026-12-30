@@ -96,7 +96,7 @@ export default function Footer() {
                             <li className="flex items-start gap-3">
                                 <span className="material-icons text-[#D8A75F] text-sm mt-0.5">location_on</span>
                                 <span className="whitespace-pre-line">
-                                    {FULL_ADDRESS.replace(/Manor/, '\nManor')}
+                                    {FULL_ADDRESS.replace(", Dallas", ",\nDallas")}
                                 </span>
                             </li>
                             <li className="flex items-center gap-3">

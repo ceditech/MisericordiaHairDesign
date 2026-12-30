@@ -1,5 +1,5 @@
 import { getAppUrl } from "@/src/lib/config/appUrl";
-import { CONTACT_EMAIL, CONTACT_PHONE } from "@/src/content/legal";
+import { CONTACT_EMAIL, CONTACT_PHONE, FULL_ADDRESS } from "@/src/content/legal";
 
 /** The booking-draft fields shown in the receipt email. */
 export interface ReceiptDraft {
@@ -168,7 +168,7 @@ export function generateElegantReceiptEmail(
         
         <div class="footer">
             <p style="margin: 0 0 10px 0; color: #0f172a;"><strong>Misericordia Hair Design</strong></p>
-            <p style="margin: 0; line-height: 1.5;">1931 Market Center Blvd, Dallas, TX 75207<br>Gate Code 823 near Stair Six or 7</p>
+            <p style="margin: 0; line-height: 1.5;">${FULL_ADDRESS}</p>
             <p style="margin: 10px 0 0 0;">Phone: ${CONTACT_PHONE} • Email: <a href="mailto:${CONTACT_EMAIL}" style="color: #94a3b8; text-decoration: none;">${CONTACT_EMAIL}</a></p>
             <div style="margin-top: 16px; display: inline-block;">
                 <a href="https://www.facebook.com/profile.php?id=61585347691705" target="_blank" style="text-decoration: none; display: inline-block; margin: 0 8px;">

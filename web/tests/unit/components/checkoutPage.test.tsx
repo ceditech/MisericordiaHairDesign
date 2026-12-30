@@ -251,22 +251,67 @@ describe("checkout page", () => {
             expect(mocks.signUpUser).not.toHaveBeenCalled();
         });
 
-        it("carries on as a guest when the email already has an account", async () => {
+        const taken = /This email already has an account/;
+        const guestButton = () => screen.findByRole("button", { name: "Continue as a guest" });
+
+        it.each(["PayPal", "card"])("stops a %s payment when the email already has an account, and offers both ways on", async (method) => {
             mocks.signUpUser.mockRejectedValue({ code: "auth/email-already-in-use" });
             seed();
             render(<CheckoutPage />);
-            await payPal();
-            await waitFor(() => expect(mocks.fetch).toHaveBeenCalled());
-            expect(draftWrite()!.data.userId).toBeNull();
+            if (method === "PayPal") await payPal();
+            else fireEvent.click(await screen.findByRole("button", { name: "stripe-pay" }));
+
+            expect(await screen.findByText(taken)).toBeTruthy();
+            expect(screen.getAllByText(taken)).toHaveLength(1);
+            expect(screen.queryByRole("button", { name: "Dismiss error" })).toBeNull();
+            expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login?redirect=/checkout");
+            expect(await guestButton()).toBeTruthy();
+            expect(draftWrite()).toBeUndefined();
+            expect(mocks.fetch).not.toHaveBeenCalled();
         });
 
-        it("carries on as a guest when account creation fails for another reason", async () => {
+        it("stops with the same choices when account creation fails for another reason", async () => {
             mocks.signUpUser.mockRejectedValue({ code: "auth/network-request-failed" });
             seed();
             render(<CheckoutPage />);
             await payPal();
+
+            expect(await screen.findByText(/We couldn't create your account/)).toBeTruthy();
+            expect(screen.getByRole("link", { name: "Log in" })).toBeTruthy();
+            expect(await guestButton()).toBeTruthy();
+            expect(draftWrite()).toBeUndefined();
+            expect(mocks.fetch).not.toHaveBeenCalled();
+        });
+
+        it("books as a guest after that choice, without trying the account again", async () => {
+            mocks.signUpUser.mockRejectedValue({ code: "auth/email-already-in-use" });
+            seed();
+            render(<CheckoutPage />);
+            await payPal();
+            fireEvent.click(await guestButton());
+
+            expect(screen.queryByText(taken)).toBeNull();
+            expect(heldBookingPassword()).toBe("");
+            expect(JSON.parse(sessionStorage.getItem("dedes_booking_draft")!)).toMatchObject({ createAccount: false, passwordEntered: false });
+            expect(mocks.fetch).not.toHaveBeenCalled(); // the visitor presses Pay again
+
+            fireEvent.click(document.getElementById("paypal-pay-button") as HTMLElement);
             await waitFor(() => expect(mocks.fetch).toHaveBeenCalled());
+            expect(mocks.signUpUser).toHaveBeenCalledTimes(1);
             expect(draftWrite()!.data.userId).toBeNull();
+        });
+
+        it("stops asking for a lost password once the visitor chooses to be a guest", async () => {
+            mocks.signUpUser.mockRejectedValue({ code: "auth/email-already-in-use" });
+            forgetBookingPassword();
+            seed();
+            render(<CheckoutPage />);
+            fireEvent.change(await screen.findByLabelText("Re-enter your password"), { target: { value: "new-secret" } });
+            await payPal();
+            fireEvent.click(await guestButton());
+
+            expect(screen.queryByLabelText("Re-enter your password")).toBeNull();
+            expect(heldBookingPassword()).toBe("");
         });
 
         it("stops with a message when the email is invalid", async () => {

@@ -4,11 +4,11 @@ import { errorMessage } from "@/src/lib/errors";
 import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useToast } from "@/components/ui";
-import { loadDraft, isDraftValid, BookingDraft, saveConfirmedBooking, newDraftId } from "@/src/lib/bookingDraft";
+import { loadDraft, saveDraft, isDraftValid, BookingDraft, saveConfirmedBooking, newDraftId } from "@/src/lib/bookingDraft";
 import { buildBookingDraftDocument, buildConfirmedBooking } from "@/src/lib/checkout/draftDocument";
 import { normalizePromoCode, promoDiscountPercent } from "@/src/lib/checkout/promo";
 import { resolveInspirationPhotoUrl } from "@/src/lib/checkout/photo";
-import { attemptAccountCreation } from "@/src/lib/checkout/accountCreation";
+import { AccountNotCreatedError, attemptAccountCreation } from "@/src/lib/checkout/accountCreation";
 import { forgetBookingPassword, heldBookingPassword, holdBookingPassword } from "@/src/lib/bookings/bookingPassword";
 import { createPayPalOrder } from "@/src/lib/checkout/paypal";
 import { BRAID_STYLES, BraidStyle } from "@/src/lib/styles";
@@ -32,6 +32,7 @@ import { PolicyNotice } from "@/components/checkout/PolicyNotice";
 import { ErrorBanner } from "@/components/checkout/ErrorBanner";
 import { PromoCodeBox } from "@/components/checkout/PromoCodeBox";
 import { ReenterPasswordBox } from "@/components/checkout/ReenterPasswordBox";
+import { AccountProblemBox } from "@/components/checkout/AccountProblemBox";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
 
 
@@ -57,6 +58,8 @@ function CheckoutPageInner() {
     // True when a password was typed on the booking page and a reload lost it.
     const [passwordLost, setPasswordLost] = useState(false);
     const [retypedPassword, setRetypedPassword] = useState("");
+    // Why the account a guest asked for was not made; they choose what happens next.
+    const [accountProblem, setAccountProblem] = useState<string | null>(null);
 
     const [styles, setStyles] = useState<BraidStyle[]>([]);
     const [loadingStyles, setLoadingStyles] = useState(true);
@@ -192,6 +195,7 @@ function CheckoutPageInner() {
         }
 
         const db = getDb();
+        setAccountProblem(null);
 
         console.log("[Checkout] Persisting draft...", {
             id,
@@ -214,7 +218,8 @@ function CheckoutPageInner() {
                     updatedAt: serverTimestamp(),
                 }),
             }).catch(e => {
-                setErrorMsg(e.message);
+                if (e instanceof AccountNotCreatedError) setAccountProblem(e.message);
+                else setErrorMsg(e.message);
                 throw e;
             });
             if (newUserId) forgetBookingPassword();
@@ -262,6 +267,21 @@ function CheckoutPageInner() {
         }
     };
 
+
+    // Turns account creation off for this booking; the visitor then presses Pay again.
+    const continueAsGuest = () => {
+        if (!draft) return;
+        const asGuest = { ...draft, createAccount: false, passwordEntered: false };
+        saveDraft(asGuest);
+        setDraft(asGuest);
+        forgetBookingPassword();
+        setPasswordLost(false);
+        setRetypedPassword("");
+        setAccountProblem(null);
+        setErrorMsg(null);
+        setFlowStatus("idle");
+        showToast?.("Booking as a guest. Press Pay to continue.", "success");
+    };
 
     // ── PayPal redirect handler ───────────────────────────────────────────────
     // After PayPal capture, the server finalizes the booking — client just redirects.
@@ -332,7 +352,7 @@ function CheckoutPageInner() {
                     <PolicyNotice />
 
                     {/* Error banner */}
-                    {(flowStatus === "failed" || errorMsg) && (
+                    {!accountProblem && (flowStatus === "failed" || errorMsg) && (
                         <ErrorBanner message={errorMsg} onDismiss={() => { setFlowStatus("idle"); setErrorMsg(null); }} />
                     )}
                 </div>
@@ -358,6 +378,9 @@ function CheckoutPageInner() {
                             />
                         }
                     >
+                        {accountProblem && (
+                            <AccountProblemBox message={accountProblem} onContinueAsGuest={continueAsGuest} />
+                        )}
                         {provider === "paypal" ? (
                             /* ── PayPal: redirect to PayPal approval page ─── */
                             <button
