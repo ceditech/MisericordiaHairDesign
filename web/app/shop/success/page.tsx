@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button, Card, Badge } from "@/components/ui";
-import { CONTACT_EMAIL } from "@/src/content/legal";
+import { CONTACT_EMAIL, FULL_ADDRESS } from "@/src/content/legal";
 import { CheckCircle, ShoppingBag, ArrowRight, Printer } from "lucide-react";
 import { confirmShopOrder, type PublicShopOrder } from "@/src/lib/shop/confirmShopOrder";
 import { useCart } from "@/src/lib/shop/cartStore";
@@ -202,7 +202,7 @@ function ShopSuccessInner() {
                                     <h3 className="font-black italic uppercase tracking-widest text-sm">Pickup Information</h3>
                                 </div>
                                 <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
-                                    Your essentials will be ready for pickup at <span className="text-slate-900 dark:text-white font-bold">MHDESIGNS&apos;s Braids (Manor, TX)</span> in roughly <span className="text-slate-900 dark:text-white font-bold">2-4 hours</span>. Please bring your order confirmation or ID.
+                                    Your essentials will be ready for pickup at <span className="text-slate-900 dark:text-white font-bold">MHDESIGNS&apos;s Braids ({FULL_ADDRESS})</span> in roughly <span className="text-slate-900 dark:text-white font-bold">2-4 hours</span>. Please bring your order confirmation or ID.
                                 </p>
                             </>
                         )}

@@ -7,6 +7,7 @@ import { Card, Badge } from "@/components/ui";
 import { MyOrders } from "@/components/account/MyOrders";
 import { Calendar, Clock, User, LogOut, MapPin, Sparkles, Scissors, RefreshCw } from "lucide-react";
 import Link from "next/link";
+import { FULL_ADDRESS } from "@/src/content/legal";
 
 export default function ClientDashboardPage() {
     const { user, profile, loading, signOut } = useAuth();
@@ -171,7 +172,7 @@ export default function ClientDashboardPage() {
                         </h3>
                         <p className="text-slate-500 text-sm leading-relaxed mb-4">
                             MHDESIGNS&apos;s Braids Studio<br />
-                            Manor, TX
+                            {FULL_ADDRESS}
                         </p>
                     </Card>
                 </div>

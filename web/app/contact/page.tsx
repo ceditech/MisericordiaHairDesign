@@ -1,7 +1,7 @@
 "use client";
 
 import { errorMessage } from "@/src/lib/errors";
-import { DEPOSIT_POLICY, CANCELLATION_POLICY, CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_TEL, FULL_ADDRESS } from "@/src/content/legal";
+import { DEPOSIT_POLICY, CANCELLATION_POLICY, CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_TEL, FULL_ADDRESS, MAP_COORDINATES } from "@/src/content/legal";
 
 import { useState, useRef, useEffect } from "react";
 import dynamic from "next/dynamic";
@@ -204,7 +204,7 @@ export default function ContactPage() {
                             <div>
                                 <p className="text-sm font-bold text-text-muted uppercase tracking-wider">Location</p>
                                 <p className="text-xl font-bold text-text-primary leading-tight whitespace-pre-line">
-                                    {FULL_ADDRESS.replace(/Manor/, '\nManor')}
+                                    {FULL_ADDRESS.replace(", Dallas", ",\nDallas")}
                                 </p>
                                 <a
                                     href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(FULL_ADDRESS)}`}
@@ -405,7 +405,7 @@ export default function ContactPage() {
                     <div className="w-full h-72 sm:h-80 md:h-[28rem] rounded-none sm:rounded-[2rem] sm:mx-auto sm:max-w-[95%] lg:max-w-[90%] overflow-hidden border border-border shadow-lg">
                         <BraidsMap
                             address={FULL_ADDRESS}
-                            coordinates={[32.7831, -96.8181]}
+                            coordinates={MAP_COORDINATES}
                         />
                     </div>
                 </div>

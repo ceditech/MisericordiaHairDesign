@@ -19,6 +19,7 @@ import { ShieldCheck, ArrowLeft, Info, Tag } from "lucide-react";
 import StripeCheckout from "@/components/StripeCheckout";
 import { formatUSPhone, isValidUSPhone } from "@/src/lib/utils";
 import { AppImage } from "@/components/ui/AppImage";
+import { FULL_ADDRESS } from "@/src/content/legal";
 
 // --- Helpers ---
 function formatCents(cents: number) {
@@ -323,7 +324,7 @@ function ShopCheckoutInner() {
                                         </div>
                                         <div>
                                             <p className="font-bold text-slate-900 dark:text-white">In-Studio Pickup</p>
-                                            <p className="text-sm text-slate-500">Pick up at Manor, TX location</p>
+                                            <p className="text-sm text-slate-500">Pick up at {FULL_ADDRESS}</p>
                                         </div>
                                     </div>
                                     <Badge className="bg-[#9F2D5C]/10 text-[#9F2D5C] border-none font-bold">Free</Badge>
