@@ -156,7 +156,7 @@ Check all eight: `npx firebase-tools apphosting:secrets:describe NAME --project 
 | G23 | There is no "Forgot password" link or reset anywhere on the site; a customer who forgot theirs can only book or buy as a guest. | code |
 | G24 | **One address everywhere: 1810 Commerce Street, Dallas, TX 75201** (owner, 30 Dec 2026), from `src/content/legal.ts`, with the map pin moved to match; emails carry the street address only, no access details. Not yet released. Owner: check the Google Business listing shows the same address. | done |
 | G25 | The contact page map shows "API KEY REQUIRED" instead of streets (seen on the live site 30 Dec 2026): the map tile provider (CARTO) now asks for a key. The pin and the directions link still work. | code |
-| G26 | `/payment` is a leftover mock-up that shows a made-up "Booking Confirmed!" appointment and phone number to anyone who opens it; nothing links to it. | code |
+| G26 | **The `/payment` mock-up is removed** (it showed a made-up "Booking Confirmed!" appointment to anyone who opened it; nothing linked to it). `/booking/success` is the real confirmation page. Not yet released. | done |
 
 ## 7. Gotchas (tools and environment)
 
